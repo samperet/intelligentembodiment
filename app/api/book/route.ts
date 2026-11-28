@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { getService, isServiceBookable, serviceLocation, site, TIMEZONE } from "@/lib/site";
+import { getService, isServiceBookable, site, TIMEZONE } from "@/lib/site";
+import { serviceLocation } from "@/lib/office";
 import {
   createCalendarEvent,
   isGoogleConfigured,
@@ -223,6 +224,8 @@ export async function POST(request: Request) {
       price: service.price,
       calendarConnected: isGoogleConfigured(),
       calendarAdded: onCalendar,
+      // The booked client's own copy of where to go (never shown publicly).
+      where: serviceLocation(service),
       eventLink,
     });
   } catch (err) {

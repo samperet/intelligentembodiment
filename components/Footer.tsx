@@ -100,7 +100,7 @@ export function Footer() {
                   <span className="mt-[2px] text-copper-800">
                     <Icon name="map-pin" size={15} />
                   </span>
-                  {site.address}
+                  {site.town}
                 </a>
               </li>
             </ul>

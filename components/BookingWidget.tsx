@@ -57,6 +57,7 @@ export function BookingWidget({
     when: string;
     service: string;
     price: number;
+    where?: string;
   }>(null);
   // Choosing a session opens the calendar and details in a pop-up.
   const [open, setOpen] = useState(false);
@@ -210,7 +211,7 @@ export function BookingWidget({
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Something went wrong.");
-      setConfirmation({ when: data.when, service: data.service, price: data.price });
+      setConfirmation({ when: data.when, service: data.service, price: data.price, where: data.where });
     } catch (e: any) {
       setError(e.message);
     } finally {
@@ -403,7 +404,9 @@ export function BookingWidget({
                     A confirmation is on its way to <strong>{form.email}</strong>.{" "}
                     {service.category === "phone"
                       ? "This consult is by phone."
-                      : `See you at ${site.address}.`}
+                      : confirmation.where
+                        ? `See you at ${confirmation.where}.`
+                        : "The address is in your confirmation."}
                   </p>
                   <button type="button" onClick={close} className="btn btn-secondary btn-md mt-8">
                     Done

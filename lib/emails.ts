@@ -85,7 +85,7 @@ function shell(opts: {
           <a href="${site.phoneHref}" style="color:${INK_SOFT};text-decoration:none;">${site.phone}</a>
           &nbsp;&nbsp;&middot;&nbsp;&nbsp;
           <a href="mailto:${site.email}" style="color:${INK_SOFT};text-decoration:none;">${site.email}</a>
-          <br>${esc(site.address)}
+          <br>${esc(site.town)}
         </td></tr>
         <tr><td align="center" style="padding:2px 20px 0;font-family:Arial,Helvetica,sans-serif;font-size:11px;color:${MUTED};">© ${year} Intelligent Embodiment</td></tr>
 

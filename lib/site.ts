@@ -10,8 +10,8 @@ export const site = {
   phone: "808.463.9195",
   phoneHref: "tel:+18084639195",
   email: "mackensie@intelligentembodiment.com",
-  address: "291 Bostwick Farm Road, Shelburne, VT",
-  addressMapUrl: "https://maps.google.com/?q=291+Bostwick+Farm+Road,+Shelburne,+VT",
+  // Shown publicly. The street address is kept server-side (lib/office.ts).
+  town: "Shelburne, VT",
   url: "https://intelligentembodiment.com",
   description:
     "Intuitive massage therapy with Mackensie Grant in Shelburne, VT. Bodywork that addresses physical tension and its deeper roots.",
@@ -55,11 +55,6 @@ export const services: Service[] = [
       "A focused conversation by phone to explore your health, discuss what you're navigating, and find the right next step.",
   },
 ];
-
-/** Where a session happens: the practice address, or by phone for consults. */
-export function serviceLocation(service: Pick<Service, "category">): string {
-  return service.category === "phone" ? "By phone" : site.address;
-}
 
 export function getService(id: string): Service | undefined {
   return services.find((s) => s.id === id);
