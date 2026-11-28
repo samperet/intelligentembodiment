@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Intelligent Embodiment · Brochure</title>
+<!--
+  Bifold brochure: US Letter landscape (11 × 8.5 in), folded in half into
+  four 5.5 × 8.5 in panels. Page 1 is the outside (back panel | front cover),
+  page 2 the inside (left | right). Build with: node print/brochure/build.mjs
+-->
+<style>
+  @font-face { font-family: "Cormorant"; font-weight: 400; src: url(fonts/cormorant-garamond-latin-400-normal.woff2); }
+  @font-face { font-family: "Cormorant"; font-weight: 500; src: url(fonts/cormorant-garamond-latin-500-normal.woff2); }
+  @font-face { font-family: "Cormorant"; font-weight: 600; src: url(fonts/cormorant-garamond-latin-600-normal.woff2); }
+  @font-face { font-family: "Cormorant"; font-weight: 400; font-style: italic; src: url(fonts/cormorant-garamond-latin-400-italic.woff2); }
+  @font-face { font-family: "Cormorant"; font-weight: 500; font-style: italic; src: url(fonts/cormorant-garamond-latin-500-italic.woff2); }
+  @font-face { font-family: "Jost"; font-weight: 300; src: url(fonts/jost-latin-300-normal.woff2); }
+  @font-face { font-family: "Jost"; font-weight: 400; src: url(fonts/jost-latin-400-normal.woff2); }
+  @font-face { font-family: "Jost"; font-weight: 500; src: url(fonts/jost-latin-500-normal.woff2); }
+
+  :root {
+    --indigo: #3A366F; --indigo-800: #2A2752; --indigo-900: #201E3E; --indigo-100: #E0DEEC;
+    --copper: #C0896D; --copper-800: #A66B4E; --copper-300: #E0BEA9; --copper-50: #FAF1EA;
+    --paper: #F8F3EB; --paper-2: #FCF9F3; --sand: #EFE7D9;
+    --ink: #211F33; --ink-700: #3C3952; --ink-500: #5B5772; --ink-400: #66607C;
+    --line: #E4D8C8;
+  }
+  @page { size: 11in 8.5in; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #fff; }
+  body { font-family: "Jost", sans-serif; color: var(--ink); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  .sheet { width: 11in; height: 8.5in; display: flex; page-break-after: always; break-after: page; overflow: hidden; }
+  .sheet:last-child { page-break-after: auto; break-after: auto; }
+  .panel { width: 5.5in; height: 8.5in; position: relative; overflow: hidden; }
+
+  /* ── Shared type ─────────────────────────────────────────────────────── */
+  .eyebrow { font: 500 7.6pt/1 "Jost"; letter-spacing: .26em; text-transform: uppercase; color: var(--copper-800); }
+  .h2 { font: 400 25pt/1.05 "Cormorant"; color: var(--ink); }
+  .h2 em { font-style: italic; color: var(--copper-800); }
+  .body { font: 300 10.4pt/1.6 "Jost"; color: var(--ink-500); }
+  .lead { font: italic 400 13.5pt/1.4 "Cormorant"; color: var(--ink-500); }
+  .rule { display: flex; align-items: center; gap: 7pt; width: 1.3in; }
+  .rule span { flex: 1; height: .6pt; background: var(--copper-300); }
+  .rule i { width: 4.5pt; height: 4.5pt; background: var(--copper); transform: rotate(45deg); }
+  .white-mandala { filter: brightness(0) invert(1); }
+
+  /* ── Front cover ─────────────────────────────────────────────────────── */
+  .cover { background: linear-gradient(155deg, var(--indigo-800) 0%, var(--indigo) 52%, var(--indigo-900) 100%); color: #fff; }
+  .cover .watermark { position: absolute; width: 7.4in; right: -2.6in; bottom: -2.4in; opacity: .075; }
+  .cover .frame { position: absolute; inset: .32in; border: .75pt solid rgba(224,190,169,.45); border-radius: 10pt; }
+  .cover .inner { position: absolute; inset: .32in; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 1.05in .5in .55in; }
+  .cover .logo { width: 1.18in; opacity: .96; }
+  .cover .wordmark { margin-top: .38in; font: 500 28pt/1.12 "Cormorant"; letter-spacing: .16em; text-transform: uppercase; }
+  .cover .tagline { margin-top: .16in; font: italic 400 19pt/1 "Cormorant"; color: var(--copper-300); }
+  .cover .rule { margin-top: .3in; }
+  .cover .rule span { background: rgba(224,190,169,.55); }
+  .cover .rule i { background: var(--copper-300); }
+  .cover .offer { margin-top: .26in; font: 500 7.6pt/1.9 "Jost"; letter-spacing: .24em; text-transform: uppercase; color: var(--indigo-100); }
+  .cover .who { margin-top: auto; }
+  .cover .who .name { font: 400 15pt/1.2 "Cormorant"; }
+  .cover .who .place { margin-top: 6pt; font: 500 7pt/1 "Jost"; letter-spacing: .26em; text-transform: uppercase; color: var(--copper-300); }
+
+  /* ── Back panel ──────────────────────────────────────────────────────── */
+  .back { background: var(--paper); }
+  .back figure { position: relative; height: 3.95in; }
+  .back figure img.photo { width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; display: block; }
+  .back figure .sticker { position: absolute; left: .22in; top: .22in; width: .62in; transform: rotate(-8deg);
+    filter: brightness(0) invert(1) drop-shadow(0 .6pt .6pt rgba(0,0,0,.3)) drop-shadow(0 2pt 4pt rgba(0,0,0,.3)); }
+  .back figure figcaption { position: absolute; right: .18in; bottom: .12in; font: italic 400 10pt/1 "Cormorant"; color: rgba(255,255,255,.92); text-shadow: 0 .6pt 1.5pt rgba(0,0,0,.55); }
+  .back .content { padding: .34in .46in 0; }
+  .back .h2 { margin-top: 8pt; font-size: 23pt; }
+  .back .body { margin-top: 8pt; font-size: 10pt; }
+  .book { position: absolute; left: .46in; right: .46in; bottom: .5in; display: flex; gap: .22in; align-items: center;
+    background: #fff; border: .75pt solid var(--line); border-radius: 10pt; padding: .2in .22in; }
+  .book .qr { width: 1.08in; height: 1.08in; flex: none; }
+  .book .qr svg { width: 100%; height: 100%; display: block; }
+  .book h3 { font: 400 17pt/1.1 "Cormorant"; color: var(--ink); }
+  .book .scan { margin-top: 3pt; font: 300 8.8pt/1.4 "Jost"; color: var(--ink-500); }
+  .book ul { list-style: none; margin-top: 7pt; font: 400 9.4pt/1.6 "Jost"; color: var(--ink-700); }
+  .book li b { font-weight: 500; color: var(--copper-800); margin-right: 4pt; font-size: 7pt; letter-spacing: .16em; text-transform: uppercase; }
+  .back .note { position: absolute; left: .46in; right: .46in; bottom: .2in; text-align: center; font: 300 7.4pt/1.4 "Jost"; color: var(--ink-400); }
+
+  /* ── Inside left: Meet Mackensie ─────────────────────────────────────── */
+  .meet { background: var(--paper); }
+  .meet .photo { height: 2.85in; width: 100%; object-fit: cover; object-position: 50% 42%; display: block; }
+  .meet .content { padding: .3in .46in 0; }
+  .meet .h2 { margin-top: 7pt; }
+  .meet .lead { margin-top: 8pt; }
+  .meet .body { margin-top: 8pt; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: .2in; border-top: .6pt solid var(--line); border-bottom: .6pt solid var(--line); padding: 9pt 0; }
+  .stats div { text-align: center; }
+  .stats div + div { border-left: .6pt solid var(--line); }
+  .stats b { display: block; font: 500 21pt/1 "Cormorant"; color: var(--copper-800); }
+  .stats span { display: block; margin-top: 4pt; font: 500 6.2pt/1.35 "Jost"; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-500); }
+  .quote { margin-top: .18in; text-align: center; }
+  .quote p { font: italic 400 12.4pt/1.4 "Cormorant"; color: var(--ink-700); }
+  .quote cite { display: block; margin-top: 5pt; font: 500 6.8pt/1 "Jost"; letter-spacing: .2em; text-transform: uppercase; font-style: normal; color: var(--copper-800); }
+
+  /* ── Inside right: Sessions ──────────────────────────────────────────── */
+  .sessions { background: var(--paper-2); padding: .42in .46in 0; }
+  .sessions .h2 { margin-top: 7pt; }
+  .mi { position: relative; overflow: hidden; margin-top: .2in; border-radius: 12pt; padding: .24in .26in .22in; color: #fff;
+    background: linear-gradient(145deg, var(--indigo-800), var(--indigo) 55%, var(--indigo-900)); }
+  .mi .wm { position: absolute; right: -.7in; top: -.75in; width: 2.3in; opacity: .09; }
+  .mi .frame { position: absolute; inset: 5pt; border: .6pt solid rgba(224,190,169,.38); border-radius: 9pt; }
+  .mi .row { position: relative; display: flex; justify-content: space-between; align-items: flex-start; gap: 10pt; }
+  .mi .kicker { font: 500 7pt/1 "Jost"; letter-spacing: .26em; text-transform: uppercase; color: var(--copper-300); }
+  .mi h3 { margin-top: 5pt; font: 400 21pt/1 "Cormorant"; }
+  .mi .price { font: italic 400 27pt/1 "Cormorant"; color: var(--copper-300); }
+  .mi p { position: relative; margin-top: 8pt; font: 300 9.6pt/1.55 "Jost"; color: var(--indigo-100); }
+  .mi .details { position: relative; margin-top: 8pt; font: 400 8.4pt/1.4 "Jost"; color: #fff; letter-spacing: .02em; }
+  .mi .details i { font-style: normal; color: var(--copper-300); margin: 0 5pt; }
+  .mi .follow { position: relative; margin-top: 7pt; padding-top: 7pt; border-top: .6pt solid rgba(224,190,169,.3); font: 300 8.6pt/1.45 "Jost"; color: var(--indigo-100); }
+  .massage { margin-top: .2in; }
+  .massage .row { display: flex; justify-content: space-between; align-items: baseline; border-bottom: .6pt solid var(--line); padding-bottom: 5pt; }
+  .massage h3 { font: 400 17pt/1.1 "Cormorant"; color: var(--ink); }
+  .massage h3 small { font: 400 8.6pt "Jost"; color: var(--ink-400); letter-spacing: .04em; margin-left: 6pt; }
+  .massage .price { font: italic 400 19pt/1 "Cormorant"; color: var(--copper-800); }
+  .massage p { margin-top: 6pt; font: 300 9.6pt/1.55 "Jost"; color: var(--ink-500); }
+  .expect { margin-top: .18in; }
+  .expect h4 { font: 500 7.4pt/1 "Jost"; letter-spacing: .24em; text-transform: uppercase; color: var(--copper-800); }
+  .expect p { margin-top: 6pt; font: 300 9.6pt/1.55 "Jost"; color: var(--ink-500); }
+  .guarantee { margin-top: 9pt; background: var(--sand); border-radius: 8pt; padding: 8pt 11pt; font: 300 9.4pt/1.45 "Jost"; color: var(--ink-700); }
+  .guarantee b { font-weight: 500; color: var(--ink); }
+  .cta { margin-top: .26in; text-align: center; }
+  .cta .rule { margin: 0 auto; }
+  .cta h4 { margin-top: 10pt; font: italic 400 17pt/1.1 "Cormorant"; color: var(--ink); }
+  .cta p { margin-top: 5pt; font: 400 9.8pt/1.5 "Jost"; color: var(--ink-700); }
+  .cta p b { font-weight: 500; color: var(--indigo); }
+  .fine { position: absolute; left: .46in; right: .46in; bottom: .3in; font: 300 7.2pt/1.45 "Jost"; color: var(--ink-400); }
+  .fine p + p { margin-top: 3pt; }
+</style>
+</head>
+<body>
+
+<!-- ═════════════ PAGE 1 · OUTSIDE: back panel | front cover ═════════════ -->
+<section class="sheet">
+  <div class="panel back">
+    <figure>
+      <img class="photo" src="../../public/imagery/shelburne-office-mcgrath.webp" alt="" />
+      <img class="sticker" src="../../public/mandala.png" alt="" />
+      <figcaption>Photo · Shawn McGrath</figcaption>
+    </figure>
+    <div class="content">
+      <div class="eyebrow">Shelburne, Vermont</div>
+      <div class="h2">A healing place <em>in itself</em></div>
+      <p class="body">
+        The office overlooks rolling meadows leading to a mountainscape vista
+        above Lake Champlain. The land holds a healing atmosphere of its own,
+        and it was once home to the All Souls Interfaith Gathering.
+      </p>
+      <p class="body">
+        Massage sessions are held here, in person. Medical intuition
+        consults take place by phone, wherever you are.
+      </p>
+    </div>
+    <div class="book">
+      <div class="qr">{{QR}}</div>
+      <div>
+        <h3>Book a session</h3>
+        <p class="scan">Scan to choose a time online, or reach out directly.</p>
+        <ul>
+          <li><b>Web</b>intelligentembodiment.com</li>
+          <li><b>Call or text</b>808.463.9195</li>
+          <li><b>Email</b>mackensie@intelligentembodiment.com</li>
+        </ul>
+      </div>
+    </div>
+    <p class="note">The office address is shared with you when you book.</p>
+  </div>
+
+  <div class="panel cover">
+    <img class="watermark white-mandala" src="../../public/mandala.png" alt="" />
+    <div class="frame"></div>
+    <div class="inner">
+      <img class="logo white-mandala" src="../../public/mandala.png" alt="" />
+      <div class="wordmark">Intelligent<br />Embodiment</div>
+      <div class="tagline">Awake in the Body</div>
+      <div class="rule"><span></span><i></i><span></span></div>
+      <div class="offer">Massage · Medical Intuition<br />Yoga · Qigong</div>
+      <div class="who">
+        <div class="name">Mackensie Satya Priya Grant</div>
+        <div class="place">Shelburne · Vermont</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═════════════ PAGE 2 · INSIDE: Meet Mackensie | Sessions ═════════════ -->
+<section class="sheet">
+  <div class="panel meet">
+    <img class="photo" src="../../public/imagery/mackensie-grass.jpg" alt="Mackensie Satya Priya Grant" />
+    <div class="content">
+      <div class="eyebrow">Healer · Teacher · Guide</div>
+      <div class="h2">Three decades of <em>devoted practice</em></div>
+      <p class="lead">
+        Some practitioners accumulate credentials. Others accumulate wisdom.
+        A rare few are devoted enough to gather both, and to live what they teach.
+      </p>
+      <p class="body">
+        Specializing with women, Mackensie brings a skilled understanding of
+        physical and energetic anatomy to every session, drawing on
+        craniosacral therapy, polarity therapy, Temple Lomi and her deep
+        intuition. Sessions address physical tension and pain, yet often lead
+        to insight around emotional root causes.
+      </p>
+      <div class="stats">
+        <div><b>{{BODYWORK}}</b><span>Years of<br />bodywork</span></div>
+        <div><b>{{YOGA}}</b><span>Years teaching<br />yoga</span></div>
+        <div><b>5</b><span>Teacher<br />trainings</span></div>
+        <div><b>7+</b><span>Silent<br />retreats</span></div>
+      </div>
+      <div class="quote">
+        <p>&ldquo;A talented, intuitive facilitator, she guided with wisdom, love, empathy and humor.&rdquo;</p>
+        <cite>Ally G. · Retreat participant</cite>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel sessions">
+    <div class="eyebrow">Sessions</div>
+    <div class="h2">Ways to <em>work together</em></div>
+
+    <div class="mi">
+      <img class="wm white-mandala" src="../../public/mandala.png" alt="" />
+      <div class="frame"></div>
+      <div class="row">
+        <div>
+          <div class="kicker">Medical Intuition</div>
+          <h3>Initial Consult</h3>
+        </div>
+        <div class="price">${{CONSULT_PRICE}}</div>
+      </div>
+      <p>
+        A focused conversation by phone to explore your health, discuss what
+        you&rsquo;re navigating, and find the right next step. It looks for the
+        story beneath pain, fatigue, or recurring symptoms.
+      </p>
+      <div class="details">60 minutes<i>·</i>By phone<i>·</i>Money-back guarantee</div>
+      <div class="follow">Follow-up calls are ${{FOLLOW_UP}} per hour, scheduled whenever you wish.</div>
+    </div>
+
+    <div class="massage">
+      <div class="row">
+        <h3>Massage Session <small>60 minutes</small></h3>
+        <div class="price">${{MASSAGE_PRICE}}</div>
+      </div>
+      <p>
+        Integrative bodywork, craniosacral, polarity, and intuitive touch to
+        release tension and restore ease, in person in Shelburne.
+      </p>
+    </div>
+
+    <div class="expect">
+      <h4>What to expect</h4>
+      <p>
+        Every session begins with a conversation. Guided by intuition,
+        Mackensie asks questions and listens closely for what your body and
+        your story are asking for, so you leave with a clear sense of how to
+        continue if it serves you.
+      </p>
+      <div class="guarantee"><b>Every session comes with a money-back guarantee.</b> If it doesn&rsquo;t serve you, you don&rsquo;t pay.</div>
+    </div>
+
+    <div class="cta">
+      <div class="rule"><span></span><i></i><span></span></div>
+      <h4>Ready to begin?</h4>
+      <p>Book online at <b>intelligentembodiment.com</b><br />or call or text <b>808.463.9195</b></p>
+    </div>
+
+    <div class="fine">
+      <p>{{CANCELLATION}}</p>
+      <p>Medical intuition is a complementary practice and is not a substitute for professional medical diagnosis or treatment. Always consult your physician about medical concerns.</p>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>
