@@ -1,4 +1,5 @@
-// Builds the bifold brochure PDF (and PNG previews) from brochure.html.
+// Builds the tri-fold brochure PDF (and PNG previews) from brochure.html.
+// Optional artwork goes in art/: cover.jpg, inside.jpg, accent.png.
 // Prices, the follow-up rate, the cancellation policy, and years of practice
 // are read from the website's own code so the brochure matches the site.
 //
@@ -49,6 +50,11 @@ for (const [k, v] of Object.entries(values)) html = html.replaceAll(`{{${k}}}`, 
 const leftover = html.match(/\{\{[A-Z_]+\}\}/);
 if (leftover) throw new Error(`Unfilled placeholder ${leftover[0]}`);
 
+const art = ["cover.jpg", "inside.jpg", "accent.png"].map(
+  (f) => `${f}: ${fs.existsSync(path.join(here, "art", f)) ? "used" : "missing (gradient fallback)"}`,
+);
+console.log("Artwork:", art.join(", "));
+
 const built = path.join(here, ".brochure.build.html");
 fs.writeFileSync(built, html);
 
@@ -59,7 +65,7 @@ try {
   await page.goto("file://" + built, { waitUntil: "networkidle" });
   await page.evaluate(() => document.fonts.ready);
 
-  const pdf = path.join(here, "Intelligent-Embodiment-Brochure.pdf");
+  const pdf = path.join(here, "Intelligent-Embodiment-Trifold.pdf");
   await page.pdf({ path: pdf, width: "11in", height: "8.5in", printBackground: true, preferCSSPageSize: true });
 
   const sheets = page.locator(".sheet");
