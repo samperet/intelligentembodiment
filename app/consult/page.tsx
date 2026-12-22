@@ -13,12 +13,12 @@ import { getStats, testimonials } from "@/lib/content";
 export const metadata: Metadata = {
   title: { absolute: "Medical Intuition Consult · Intelligent Embodiment" },
   description:
-    "Explore what may sit beneath pain, fatigue, or recurring symptoms in a one-hour phone consult with Mackensie Satya Priya. $75, nothing to pay when you book, money-back guarantee.",
+    "Explore what may sit beneath pain, fatigue, or recurring symptoms in a phone consult with Mackensie Satya Priya. $75, nothing to pay when you book, money-back guarantee.",
   alternates: { canonical: "/consult" },
   openGraph: {
     title: "Medical Intuition Consult with Mackensie Satya Priya",
     description:
-      "Find the story beneath your symptoms: a one-hour phone consult with a bodyworker of 30 years trained in medical intuition. $75, with a money-back guarantee.",
+      "Find the story beneath your symptoms: a phone consult with a bodyworker of 30 years trained in medical intuition. $75, with a money-back guarantee.",
     url: "/consult",
   },
 };
@@ -27,7 +27,7 @@ const forYou = [
   "You live with pain, fatigue, or symptoms that keep coming back, and you want to understand why.",
   "You suspect stress, grief, or a hard chapter of life is connected to how your body feels.",
   "You want to know what your body may be asking for, not just quiet the symptom.",
-  "You'd like an unhurried hour to be truly heard about your health.",
+  "You'd like unhurried time to be truly heard about your health.",
   "You're curious, even skeptical, and would rather try it than read about it.",
 ];
 
@@ -60,7 +60,7 @@ export default function ConsultLandingPage() {
   const faqs = [
     {
       q: "What does it cost?",
-      a: `The one-hour initial consult is $${consult.price}, and nothing is charged when you book. Every session carries a money-back guarantee: if it doesn't serve you, you don't pay. If you'd like to continue afterward, follow-up calls are $${site.followUpCallRate} per hour, scheduled whenever you wish, with no obligation. ${site.cancellationPolicy}`,
+      a: `The initial consult is $${consult.price}, and nothing is charged when you book. Every session carries a money-back guarantee: if it doesn't serve you, you don't pay. If you'd like to continue afterward, follow-up calls are $${site.followUpCallRate} per hour, scheduled whenever you wish, with no obligation. ${site.cancellationPolicy}`,
     },
     {
       q: "What if I'm skeptical?",
@@ -136,7 +136,7 @@ export default function ConsultLandingPage() {
               <em className="text-copper-300">your symptoms</em>
             </h1>
             <p className="mx-auto mt-6 max-w-[40ch] font-sans text-[21px] leading-[1.65] text-indigo-100 md:mx-0">
-              A one-hour phone conversation with Mackensie Satya Priya, a
+              A phone conversation with Mackensie Satya Priya, a
               bodyworker of {bodyworkYears} years trained in medical intuition,
               to explore what may sit beneath your pain, fatigue, or recurring
               symptoms, and leave with clear next steps.
@@ -156,7 +156,7 @@ export default function ConsultLandingPage() {
               </a>
             </div>
             <ul className="mt-9 flex flex-wrap justify-center gap-x-7 gap-y-2 font-sans text-[17px] text-indigo-100 md:justify-start">
-              <li>✓ 60 minutes, by phone</li>
+              <li>✓ By phone, wherever you are</li>
               <li>✓ Nothing to pay when you book</li>
               <li>✓ Money-back guarantee</li>
             </ul>
@@ -350,7 +350,7 @@ export default function ConsultLandingPage() {
               Book your initial consult
             </h2>
             <p className="lead mx-auto mt-4 max-w-[46ch]">
-              One hour by phone · ${consult.price} · If it doesn&apos;t serve
+              By phone · ${consult.price} · If it doesn&apos;t serve
               you, you don&apos;t pay.
             </p>
           </div>
@@ -421,7 +421,7 @@ export default function ConsultLandingPage() {
             Ready to understand what your body is telling you?
           </h2>
           <p className="mx-auto mt-4 max-w-[44ch] font-sans text-[19px] leading-[1.65] text-indigo-100">
-            One hour by phone with Mackensie. ${consult.price}, nothing to pay
+            A phone consult with Mackensie. ${consult.price}, nothing to pay
             when you book, and a money-back guarantee.
           </p>
           <a

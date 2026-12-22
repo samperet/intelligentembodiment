@@ -24,7 +24,7 @@ const COPY: { heading: string; note: string; blocks: CopyBlock[] }[] = [
       },
       {
         label: "Descriptions",
-        text: "A one-hour intuitive consult with a 30-year bodyworker. Money-back guarantee.\nMedical intuition complements your medical care. Book a risk-free initial consult.",
+        text: "An intuitive phone consult with a 30-year bodyworker. Money-back guarantee.\nMedical intuition complements your medical care. Book a risk-free initial consult.",
       },
     ],
   },
@@ -38,7 +38,7 @@ const COPY: { heading: string; note: string; blocks: CopyBlock[] }[] = [
       },
       {
         label: "Short post",
-        text: "Some pain has a story that scans and labs don't tell. Medical intuition listens for it.\n\nOne-hour initial consult, fully risk-free — if it doesn't serve you, you don't pay.\n\nintelligentembodiment.com/medical-intuition",
+        text: "Some pain has a story that scans and labs don't tell. Medical intuition listens for it.\n\nInitial consult by phone, fully risk-free — if it doesn't serve you, you don't pay.\n\nintelligentembodiment.com/medical-intuition",
       },
     ],
   },
@@ -48,7 +48,7 @@ const COPY: { heading: string; note: string; blocks: CopyBlock[] }[] = [
     blocks: [
       {
         label: "Announcement email",
-        text: "Subject: Something I've finally put words to\n\nDear friends,\n\nFor thirty years my hands have been telling me things — where grief settles, where fear lives, why the same pain keeps returning. I've finally given that perception the training and structure it deserves: medical intuition, studied with Skylar Acamesis.\n\nI'm now offering initial consults by phone. One hour, guided by intuition, ending with clear next steps. And because trust is earned: if it doesn't serve you, you don't pay.\n\nBook at intelligentembodiment.com/medical-intuition — or just reply to this note.\n\nWith love,\nMackensie",
+        text: "Subject: Something I've finally put words to\n\nDear friends,\n\nFor thirty years my hands have been telling me things — where grief settles, where fear lives, why the same pain keeps returning. I've finally given that perception the training and structure it deserves: medical intuition, studied with Skylar Acamesis.\n\nI'm now offering initial consults by phone: a conversation guided by intuition, ending with clear next steps. And because trust is earned: if it doesn't serve you, you don't pay.\n\nBook at intelligentembodiment.com/medical-intuition — or just reply to this note.\n\nWith love,\nMackensie",
       },
     ],
   },

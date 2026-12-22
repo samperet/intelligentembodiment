@@ -353,10 +353,8 @@ export function BookingWidget({
                     {consult.blurb}
                   </p>
                   <ul className="mt-5 flex flex-wrap justify-center gap-x-5 gap-y-1 font-sans text-[16px] text-indigo-100/90">
-                    <li>{consult.durationMinutes} minutes</li>
-                    <li aria-hidden="true" className="hidden text-copper-300 sm:list-item">·</li>
                     <li>By phone</li>
-                    <li aria-hidden="true" className="hidden text-copper-300 sm:list-item">·</li>
+                    <li aria-hidden="true" className="hidden text-copper-300 min-[380px]:list-item">·</li>
                     <li>Money-back guarantee</li>
                   </ul>
                   <p className="mt-6 font-serif text-[44px] italic leading-none text-copper-300">
@@ -441,7 +439,7 @@ export function BookingWidget({
               <div className="min-w-0">
                 <p className="font-serif text-[24px] leading-tight text-ink-900">{service.name}</p>
                 <p className="mt-1 font-sans text-[16px] text-ink-400">
-                  {service.durationMinutes} min · {gift ? "Gift certificate" : `$${service.price}`}
+                  {gift ? "Gift certificate" : `$${service.price}`}
                   {service.category === "phone" ? " · By phone" : ""}
                 </p>
               </div>

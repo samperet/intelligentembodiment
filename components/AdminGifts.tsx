@@ -215,7 +215,7 @@ export function AdminGifts() {
                   <span>
                     <span className="block font-serif text-[20px] leading-tight text-ink-900">{s.name}</span>
                     <span className="mt-1 block font-sans text-[15px] text-ink-500">
-                      {s.durationMinutes} min{s.category === "phone" ? " by phone" : ""} · ${s.price}
+                      {s.category === "phone" ? "By phone · " : ""}${s.price}
                     </span>
                   </span>
                 </label>

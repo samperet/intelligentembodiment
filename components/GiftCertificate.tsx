@@ -10,7 +10,7 @@ export function GiftCertificate({
   code,
   stamp,
 }: {
-  service: Pick<Service, "name" | "durationMinutes" | "category">;
+  service: Pick<Service, "name" | "category">;
   toName: string;
   fromName?: string;
   message?: string;
@@ -73,8 +73,7 @@ export function GiftCertificate({
           One {service.name}
         </h2>
         <p className="mt-2.5 font-sans text-[17px] leading-[1.5] text-indigo-100 sm:text-[18px]">
-          {service.durationMinutes} minutes{service.category === "phone" ? " by phone" : ""} with
-          Mackensie Satya Priya
+          {service.category === "phone" ? "by phone with" : "with"} Mackensie Satya Priya
         </p>
 
         {(message || fromName) && (

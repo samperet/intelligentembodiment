@@ -39,7 +39,7 @@ const faqs = [
   },
   {
     q: "What happens on the call?",
-    a: "It's a relaxed hour by phone. Mackensie will ask questions guided by intuition, reflect what she perceives, and discuss potential next steps with you.",
+    a: "It's a relaxed conversation by phone. Mackensie will ask questions guided by intuition, reflect what she perceives, and discuss potential next steps with you.",
   },
   {
     q: "How is Mackensie qualified?",
@@ -92,7 +92,7 @@ export default function MedicalIntuitionPage() {
             className="mt-3 text-center font-serif text-ink-900"
             style={{ fontSize: "clamp(28px,3.8vw,44px)", lineHeight: 1.1 }}
           >
-            One hour. Three movements.
+            One call. Three movements.
           </h2>
           <div className="mx-auto mt-[clamp(28px,4vw,44px)] grid max-w-[1020px] gap-6 sm:grid-cols-3">
             {steps.map((s, i) => (
@@ -148,7 +148,7 @@ export default function MedicalIntuitionPage() {
               Book an initial consult
             </h2>
             <p className="lead mx-auto mt-4 max-w-[52ch]">
-              A one-hour call with Mackensie. If it doesn&apos;t serve you, you
+              A phone call with Mackensie. If it doesn&apos;t serve you, you
               don&apos;t pay — every session carries a money-back guarantee.
             </p>
           </div>

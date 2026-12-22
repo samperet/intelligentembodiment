@@ -30,7 +30,7 @@ export type ServiceCategory = "massage" | "phone";
 export type Service = {
   id: string;
   name: string;
-  durationMinutes: number;
+  durationMinutes: number; // time blocked on the calendar; not shown to clients
   price: number;
   blurb: string;
   category: ServiceCategory;

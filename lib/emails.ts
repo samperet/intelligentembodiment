@@ -212,7 +212,7 @@ function certificate(o: {
   message?: string;
   code: string;
   service: string;
-  length: string;
+  byPhone: boolean;
 }): string {
   const art = `${HOST}/imagery/gift-email.jpg`;
   const rule = `<td width="62"><div style="height:1px;line-height:1px;font-size:0;background:${HAIRLINE};">&nbsp;</div></td>`;
@@ -225,7 +225,7 @@ function certificate(o: {
                   <div style="${SCRIPT}font-size:${o.toName.length > 20 ? 34 : 46}px;line-height:1.25;color:#FFFFFF;margin:12px 0 14px;">${esc(o.toName)}</div>
                   <table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto;"><tr>${rule}<td style="padding:0 9px;font-size:9px;line-height:9px;color:${FOIL};">&#9670;</td>${rule}</tr></table>
                   <div style="font-family:Georgia,'Times New Roman',serif;font-size:29px;line-height:1.2;color:#FFFFFF;margin:20px 0 8px;">One ${esc(o.service)}</div>
-                  <div style="font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#E0DEEC;">${o.length} with Mackensie Satya Priya</div>
+                  <div style="font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#E0DEEC;">${o.byPhone ? "by phone with" : "with"} Mackensie Satya Priya</div>
                   ${
                     o.message
                       ? `<div style="font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:19px;line-height:1.55;color:#F2E3D8;margin:24px auto 0;max-width:420px;text-wrap:balance;">&ldquo;${esc(o.message).replace(/\n/g, "<br>")}&rdquo;</div>`
@@ -248,13 +248,13 @@ export function giftEmail(o: {
   fromName?: string;
   message?: string;
   code: string;
-  service: Pick<Service, "name" | "durationMinutes" | "category">;
+  service: Pick<Service, "name" | "category">;
 }): Email {
   const url = `${HOST}/gift/${o.code}`;
   const service = o.service.name;
-  const length = `${o.service.durationMinutes} minutes${o.service.category === "phone" ? " by phone" : ""}`;
+  const byPhone = o.service.category === "phone";
   const from = o.fromName ? ` from ${o.fromName}` : "";
-  const opening = `you have a gift${from}: one ${service}, ${length} with me, whenever you’re ready.`;
+  const opening = `you have a gift${from}: one ${service} with me${byPhone ? ", by phone" : ""}, whenever you’re ready.`;
   const how =
     "Choose a day and time that suits you. Your certificate covers the whole session, so there is nothing to pay.";
   const inner = `
@@ -272,7 +272,7 @@ export function giftEmail(o: {
       eyebrow: "A gift for you",
       heading: "Your session is waiting",
       inner,
-      banner: certificate({ ...o, service, length }),
+      banner: certificate({ ...o, service, byPhone }),
     }),
     text: `Dear ${o.toName},
 
