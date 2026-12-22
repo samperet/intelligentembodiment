@@ -89,7 +89,11 @@ export function Footer() {
                   <span className="text-copper-800">
                     <Icon name="mail" size={15} />
                   </span>
-                  {site.email}
+                  {/* Too long for a very narrow phone: let it wrap after the @. */}
+                  <span>
+                    {site.email.split("@")[0]}@<wbr />
+                    {site.email.split("@")[1]}
+                  </span>
                 </a>
               </li>
               <li>

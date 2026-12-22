@@ -25,17 +25,23 @@ export function Nav() {
       }}
     >
       <div className="ie-container flex items-center justify-between py-[18px]">
-        <Link href="/#top" className="flex items-center gap-3">
+        <Link href="/#top" className="flex items-center gap-2.5 sm:gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/mandala.png" alt="" width={38} height={38} />
-          <span className="font-serif uppercase leading-[1.05] text-indigo-700 tracking-[0.14em] text-[18px] sm:text-[20px]">
+          <img
+            src="/mandala.png"
+            alt=""
+            width={38}
+            height={38}
+            className="h-[34px] w-[34px] sm:h-[38px] sm:w-[38px]"
+          />
+          <span className="font-serif uppercase leading-[1.05] text-indigo-700 tracking-[0.1em] text-[clamp(14px,4.1vw,18px)] sm:text-[20px] sm:tracking-[0.14em]">
             Intelligent
             <br />
             Embodiment
           </span>
         </Link>
 
-        <div className="flex items-center gap-4 sm:gap-5">
+        <div className="flex items-center gap-3 sm:gap-5">
           <a
             href={site.phoneHref}
             aria-label={`Call ${site.phone}`}
@@ -51,12 +57,12 @@ export function Nav() {
           <a
             href={`mailto:${site.email}`}
             aria-label={`Email ${site.email}`}
-            className="inline-flex items-center gap-1.5 text-ink-700 transition hover:text-copper-800"
+            className="inline-flex max-[359px]:hidden items-center gap-1.5 text-ink-700 transition hover:text-copper-800"
           >
             <span className="text-copper-800">
               <Icon name="mail" size={17} />
             </span>
-            <span className="hidden font-sans text-[15px] md:inline">
+            <span className="hidden font-sans text-[15px] min-[860px]:inline">
               {site.email}
             </span>
           </a>

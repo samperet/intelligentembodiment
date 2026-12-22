@@ -6,7 +6,7 @@ import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Book a Session",
-  description: `Book a 60- or 90-minute massage with ${site.practitioner} at ${site.name}.`,
+  description: `Book a massage session or a medical intuition consult with ${site.practitioner} at ${site.name}.`,
 };
 
 export default function BookPage({
