@@ -609,7 +609,7 @@ export function BookingWidget({
                             <span className="font-semibold text-ink-700">
                               Cancellation policy:
                             </span>{" "}
-                            {site.cancellationPolicy}
+                            {gift ? site.giftCancellationPolicy : site.cancellationPolicy}
                           </p>
 
                           <button type="submit" disabled={submitting} className="btn btn-primary btn-lg mt-1 w-full sm:w-auto sm:self-start">

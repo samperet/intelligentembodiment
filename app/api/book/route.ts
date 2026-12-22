@@ -144,7 +144,7 @@ export async function POST(request: Request) {
       `Cell: ${cell}`,
       notes ? `Notes: ${notes}` : null,
       source ? `Source: ${source}` : null,
-      `Policy: ${site.cancellationPolicy}`,
+      `Policy: ${gift ? site.giftCancellationPolicy : site.cancellationPolicy}`,
     ]
       .filter(Boolean)
       .join("\n");

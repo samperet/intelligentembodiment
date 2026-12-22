@@ -15,11 +15,14 @@ export const site = {
   url: "https://intelligentembodiment.com",
   description:
     "Intuitive massage therapy with Mackensie Grant in Shelburne, VT. Bodywork that addresses physical tension and its deeper roots.",
-  // Shown in the booking flow, confirmation email, and calendar invite.
   // Follow-up calls after the initial consult, booked as the client wishes.
   followUpCallRate: 200,
+  // Shown in the booking flow, confirmation email, and calendar invite.
   cancellationPolicy:
     "Please give at least 24 hours' notice to cancel or reschedule. Sessions canceled with less than 24 hours' notice are charged in full.",
+  // The same places, when a gift certificate covers the session.
+  giftCancellationPolicy:
+    "Please give at least 24 hours' notice to cancel or reschedule. Canceling with less than 24 hours' notice uses up your gift certificate.",
 };
 
 export type ServiceCategory = "massage" | "phone";
