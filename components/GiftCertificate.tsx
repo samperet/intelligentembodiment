@@ -9,6 +9,7 @@ export function GiftCertificate({
   message,
   code,
   stamp,
+  titleAs: Title = "h2",
 }: {
   service: Pick<Service, "name" | "category">;
   toName: string;
@@ -17,7 +18,10 @@ export function GiftCertificate({
   code: string;
   /** Stamped on it once it's spoken for, e.g. "Booked". */
   stamp?: string;
+  /** "h1" where the certificate is what the page is about. */
+  titleAs?: "h1" | "h2";
 }) {
+  const label = "font-sans text-[16px] font-normal leading-[1.4] text-copper-300 sm:text-[17px]";
   return (
     <article
       data-gift-certificate
@@ -52,11 +56,11 @@ export function GiftCertificate({
           className="mx-auto h-[44px] w-auto sm:h-[50px]"
         />
 
-        <p className="mt-9 font-sans text-[15px] font-medium uppercase tracking-[0.2em] text-copper-300 sm:text-[16px] sm:tracking-[0.3em]">
+        <Title className="mt-8 font-serif text-[30px] leading-[1.15] text-copper-300 sm:text-[36px]">
           Gift Certificate
-        </p>
+        </Title>
         <p
-          className={`${script.className} mx-auto mt-3 text-balance break-words px-2 leading-[1.1] text-white ${
+          className={`${script.className} mx-auto mt-2 text-balance break-words px-2 leading-[1.1] text-white ${
             toName.length > 20 ? "text-[42px] sm:text-[56px]" : "text-[56px] sm:text-[76px]"
           }`}
         >
@@ -69,9 +73,9 @@ export function GiftCertificate({
           <span className="h-px flex-1 bg-copper-300/60" />
         </div>
 
-        <h2 className="mt-6 text-balance font-serif text-[32px] leading-[1.12] text-white sm:text-[40px]">
+        <p className="mt-6 text-balance font-serif text-[32px] leading-[1.12] text-white sm:text-[40px]">
           One {service.name}
-        </h2>
+        </p>
         <p className="mt-2.5 font-sans text-[17px] leading-[1.5] text-indigo-100 sm:text-[18px]">
           {service.category === "phone" ? "by phone with" : "with"} Mackensie Satya Priya
         </p>
@@ -85,9 +89,7 @@ export function GiftCertificate({
             )}
             {fromName && (
               <p className="mt-3 flex flex-wrap items-baseline justify-center gap-x-3 text-white">
-                <span className="font-sans text-[15px] uppercase tracking-[0.2em] text-copper-300">
-                  From
-                </span>
+                <span className={label}>From</span>
                 <span className={`${script.className} break-words text-[38px] leading-[1.15] sm:text-[44px]`}>
                   {fromName}
                 </span>
@@ -97,14 +99,18 @@ export function GiftCertificate({
         )}
 
         {stamp ? (
-          <p className="mt-9 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 font-sans font-medium">
+          <div className="mt-9 flex flex-wrap items-center justify-center gap-x-8 gap-y-5 font-sans font-medium">
             <span className="-rotate-6 rounded-md border-2 border-copper-300 px-4 py-1.5 text-[18px] uppercase tracking-[0.2em] text-copper-300 sm:text-[20px]">
               {stamp}
             </span>
-            <span className="text-[17px] tracking-[0.2em] text-indigo-100">{code}</span>
-          </p>
+            <div>
+              <p className={label}>Coupon Code</p>
+              <p className="mt-0.5 text-[18px] tracking-[0.2em] text-indigo-100">{code}</p>
+            </div>
+          </div>
         ) : (
           <div className="mt-9">
+            <p className={`mb-2 ${label}`}>Coupon Code</p>
             <span className="inline-block rounded-full border border-copper-300/60 px-6 py-2.5 font-sans text-[19px] font-medium tracking-[0.2em] text-white">
               {code}
             </span>

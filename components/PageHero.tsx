@@ -1,12 +1,9 @@
-import { Eyebrow } from "./brand";
 import { KaleidoscopeMandala } from "./KaleidoscopeMandala";
 
 export function PageHero({
-  eyebrow,
   title,
   lead,
 }: {
-  eyebrow?: string;
   title: React.ReactNode;
   lead?: string;
 }) {
@@ -17,9 +14,8 @@ export function PageHero({
         className="pointer-events-none absolute inset-0 h-full w-full select-none opacity-[0.07]"
       />
       <div className="relative mx-auto max-w-[820px]">
-        {eyebrow && <Eyebrow align="center">{eyebrow}</Eyebrow>}
         <h1
-          className="mt-4 font-serif text-ink-900"
+          className="text-balance font-serif text-ink-900"
           style={{ fontSize: "clamp(38px,5.6vw,64px)", lineHeight: 1.05 }}
         >
           {title}

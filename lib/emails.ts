@@ -51,7 +51,6 @@ function signature(): string {
 
 function shell(opts: {
   preheader: string;
-  eyebrow: string;
   heading: string;
   inner: string;
   /** Its own block above the letter (the gift certificate). */
@@ -74,13 +73,12 @@ function shell(opts: {
 
         <tr><td align="center" style="padding:4px 0 26px;">
           <img src="${MANDALA}" width="58" height="58" alt="" style="display:block;margin:0 auto 12px;">
-          <div style="font-family:Georgia,'Times New Roman',serif;font-size:19px;letter-spacing:3px;color:${INDIGO};text-transform:uppercase;">Intelligent&nbsp;Embodiment</div>
+          <div style="font-family:Georgia,'Times New Roman',serif;font-size:19px;letter-spacing:3px;color:${INDIGO};text-transform:uppercase;">Intelligent Embodiment</div>
           <div style="font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:14px;color:${COPPER};margin-top:5px;">Awake in the Body</div>
         </td></tr>
 ${opts.banner ? `\n        <tr><td style="padding:0 0 18px;">${opts.banner}</td></tr>\n` : ""}
         <tr><td style="background:${CARD};border:1px solid ${BORDER};border-radius:14px;padding:40px 38px 34px;">
-          <div style="font-family:Arial,Helvetica,sans-serif;font-size:11px;letter-spacing:2.5px;text-transform:uppercase;color:${COPPER};text-align:center;">${esc(opts.eyebrow)}</div>
-          <h1 style="font-family:Georgia,'Times New Roman',serif;font-weight:normal;font-size:31px;line-height:1.15;color:${INK};text-align:center;margin:10px 0 24px;">${opts.heading}</h1>
+          <h1 style="font-family:Georgia,'Times New Roman',serif;font-weight:normal;font-size:31px;line-height:1.15;color:${INK};text-align:center;margin:0 0 24px;">${opts.heading}</h1>
           ${opts.inner}
         </td></tr>
 
@@ -125,7 +123,6 @@ export function bookingClientEmail(o: {
     subject: `Confirmed: ${o.service} on ${o.when}`,
     html: shell({
       preheader: `Your ${o.service} is confirmed for ${o.when}.`,
-      eyebrow: "Your session is confirmed",
       heading: "You’re booked",
       inner,
     }),
@@ -190,7 +187,6 @@ export function bookingOwnerEmail(o: {
     subject: `${onCalendar ? "New booking" : "New booking, add to your calendar"}: ${o.service}, ${o.name} (${o.when})`,
     html: shell({
       preheader: `${o.name} booked a ${o.service} for ${o.when}.`,
-      eyebrow: "New booking",
       heading: "A new session",
       inner,
     }),
@@ -204,6 +200,8 @@ export function bookingOwnerEmail(o: {
 const SCRIPT = "font-family:'Snell Roundhand',Gabriola,cursive;";
 const FOIL = "#E0BEA9"; // light copper, on indigo
 const HAIRLINE = "#8E747F"; // the same at half strength
+// For what the giver types: a long web address wraps instead of stretching the email.
+const WRAP = "overflow-wrap:anywhere;word-break:break-word;";
 
 /** The certificate, matching components/GiftCertificate.tsx. */
 function certificate(o: {
@@ -221,22 +219,23 @@ function certificate(o: {
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;border:1px solid ${HAIRLINE};border-radius:14px;">
                 <tr><td align="center" style="padding:36px 22px 36px;text-align:center;">
                   <img src="${HOST}/imagery/mandala-white.png" width="64" height="64" alt="" style="display:block;margin:0 auto 20px;">
-                  <div style="font-family:Arial,Helvetica,sans-serif;font-size:13px;letter-spacing:4px;text-transform:uppercase;color:${FOIL};">Gift Certificate</div>
-                  <div style="${SCRIPT}font-size:${o.toName.length > 20 ? 34 : 46}px;line-height:1.25;color:#FFFFFF;margin:12px 0 14px;">${esc(o.toName)}</div>
+                  <div style="font-family:Georgia,'Times New Roman',serif;font-size:26px;line-height:1.2;color:${FOIL};">Gift Certificate</div>
+                  <div style="${SCRIPT}${WRAP}font-size:${o.toName.length > 20 ? 34 : 46}px;line-height:1.25;color:#FFFFFF;margin:8px 0 14px;">${esc(o.toName)}</div>
                   <table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto;"><tr>${rule}<td style="padding:0 9px;font-size:9px;line-height:9px;color:${FOIL};">&#9670;</td>${rule}</tr></table>
                   <div style="font-family:Georgia,'Times New Roman',serif;font-size:29px;line-height:1.2;color:#FFFFFF;margin:20px 0 8px;">One ${esc(o.service)}</div>
                   <div style="font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#E0DEEC;">${o.byPhone ? "by phone with" : "with"} Mackensie Satya Priya</div>
                   ${
                     o.message
-                      ? `<div style="font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:19px;line-height:1.55;color:#F2E3D8;margin:24px auto 0;max-width:420px;text-wrap:balance;">&ldquo;${esc(o.message).replace(/\n/g, "<br>")}&rdquo;</div>`
+                      ? `<div style="font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:19px;line-height:1.55;color:#F2E3D8;margin:24px auto 0;max-width:420px;text-wrap:balance;${WRAP}">&ldquo;${esc(o.message).replace(/\n/g, "<br>")}&rdquo;</div>`
                       : ""
                   }
                   ${
                     o.fromName
-                      ? `<div style="margin:${o.message ? 12 : 22}px 0 0;color:#FFFFFF;"><span style="font-family:Arial,Helvetica,sans-serif;font-size:12px;letter-spacing:3px;text-transform:uppercase;color:${FOIL};">From</span>${o.fromName.length > 22 ? "<br>" : "&nbsp;&nbsp;"}<span style="${SCRIPT}font-size:30px;line-height:1.3;">${esc(o.fromName)}</span></div>`
+                      ? `<div style="margin:${o.message ? 12 : 22}px 0 0;color:#FFFFFF;"><span style="font-family:Arial,Helvetica,sans-serif;font-size:15px;color:${FOIL};">From</span>${o.fromName.length > 22 ? "<br>" : "&nbsp;&nbsp;"}<span style="${SCRIPT}${WRAP}font-size:30px;line-height:1.3;">${esc(o.fromName)}</span></div>`
                       : ""
                   }
-                  <table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:26px auto 0;border-collapse:separate;"><tr><td style="border:1px solid ${HAIRLINE};border-radius:999px;padding:10px 22px;font-family:Arial,Helvetica,sans-serif;font-size:17px;letter-spacing:3px;color:#FFFFFF;">${o.code}</td></tr></table>
+                  <div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.4;color:${FOIL};margin:26px 0 8px;">Coupon Code</div>
+                  <table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto;border-collapse:separate;"><tr><td style="border:1px solid ${HAIRLINE};border-radius:999px;padding:10px 22px;font-family:Arial,Helvetica,sans-serif;font-size:17px;letter-spacing:3px;color:#FFFFFF;">${o.code}</td></tr></table>
                 </td></tr>
               </table>
             </td></tr>
@@ -266,10 +265,9 @@ export function giftEmail(o: {
   return {
     subject: o.fromName
       ? `${o.fromName} sent you a gift: a ${service}`
-      : `A gift for you: a ${service}`,
+      : `Your gift certificate for a ${service}`,
     html: shell({
       preheader: `One ${service} with Mackensie Satya Priya${from ? `, a gift${from}` : ""}.`,
-      eyebrow: "A gift for you",
       heading: "Your session is waiting",
       inner,
       banner: certificate({ ...o, service, byPhone }),
@@ -278,7 +276,7 @@ export function giftEmail(o: {
 
 ${opening[0].toUpperCase()}${opening.slice(1)}
 ${o.message ? `\n"${o.message}"${o.fromName ? `\n${o.fromName}` : ""}\n` : ""}
-Your gift certificate: ${o.code}
+Coupon Code: ${o.code}
 
 ${how}
 
@@ -302,7 +300,6 @@ export function retreatClientEmail(o: { name: string }): Email {
     subject: "You’re on the list — Intelligent Embodiment retreats",
     html: shell({
       preheader: "We’ll be in touch when a new retreat opens.",
-      eyebrow: "Retreats",
       heading: "You’re on the list",
       inner,
     }),
@@ -328,7 +325,6 @@ export function retreatOwnerEmail(o: { name: string; email: string }): Email {
     subject: `New retreat interest: ${o.name}`,
     html: shell({
       preheader: `${o.name} joined the retreat list.`,
-      eyebrow: "Retreats",
       heading: "New retreat interest",
       inner,
     }),

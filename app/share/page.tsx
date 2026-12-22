@@ -12,7 +12,6 @@ export default function SharePage() {
   return (
     <>
       <PageHero
-        eyebrow="In Your Words"
         title={
           <>
             Share your <em className="text-copper-800">experience</em>

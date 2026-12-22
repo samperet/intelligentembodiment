@@ -125,21 +125,18 @@ export default function ConsultLandingPage() {
         />
         <div className="relative mx-auto grid max-w-container items-center gap-[clamp(36px,6vw,72px)] md:grid-cols-[1.25fr_1fr]">
           <div className="text-center md:text-left">
-            <span className="block font-sans text-[15px] font-medium uppercase tracking-[0.26em] text-copper-300">
-              Medical Intuition · Initial Consult
-            </span>
             <h1
-              className="mt-4 font-serif text-white"
+              className="font-serif text-white"
               style={{ fontSize: "clamp(40px,5.6vw,68px)", lineHeight: 1.04 }}
             >
               Find the story beneath{" "}
               <em className="text-copper-300">your symptoms</em>
             </h1>
             <p className="mx-auto mt-6 max-w-[40ch] font-sans text-[21px] leading-[1.65] text-indigo-100 md:mx-0">
-              A phone conversation with Mackensie Satya Priya, a
-              bodyworker of {bodyworkYears} years trained in medical intuition,
-              to explore what may sit beneath your pain, fatigue, or recurring
-              symptoms, and leave with clear next steps.
+              A medical intuition consult by phone with Mackensie Satya Priya,
+              a bodyworker of {bodyworkYears} years, to explore what may sit
+              beneath your pain, fatigue, or recurring symptoms, and leave with
+              clear next steps.
             </p>
             <div className="mt-9 flex flex-col items-center gap-4 sm:flex-row md:justify-start sm:justify-center">
               <a
@@ -181,9 +178,8 @@ export default function ConsultLandingPage() {
       {/* ── Is this for you? ─────────────────────────────────────────────── */}
       <section className="px-6 py-[clamp(52px,8vw,96px)]">
         <div className="mx-auto max-w-[760px]">
-          <span className="eyebrow block text-center">Who it&apos;s for</span>
           <h2
-            className="mt-3 text-center font-serif text-ink-900"
+            className="text-center font-serif text-ink-900"
             style={{ fontSize: "clamp(30px,4vw,46px)", lineHeight: 1.1 }}
           >
             This consult may be right for you if&hellip;
@@ -214,9 +210,8 @@ export default function ConsultLandingPage() {
       {/* ── What it is, and isn't ────────────────────────────────────────── */}
       <section className="bg-sand px-6 py-[clamp(52px,8vw,96px)]">
         <div className="mx-auto max-w-[1000px]">
-          <span className="eyebrow block text-center">In plain terms</span>
           <h2
-            className="mt-3 text-center font-serif text-ink-900"
+            className="text-center font-serif text-ink-900"
             style={{ fontSize: "clamp(30px,4vw,46px)", lineHeight: 1.1 }}
           >
             What is medical intuition?
@@ -246,9 +241,8 @@ export default function ConsultLandingPage() {
       {/* ── How the consult works ────────────────────────────────────────── */}
       <section id="how" className="scroll-mt-4 px-6 py-[clamp(52px,8vw,96px)]">
         <div className="mx-auto max-w-container">
-          <span className="eyebrow block text-center">How it works</span>
           <h2
-            className="mt-3 text-center font-serif text-ink-900"
+            className="text-center font-serif text-ink-900"
             style={{ fontSize: "clamp(30px,4vw,46px)", lineHeight: 1.1 }}
           >
             What happens in your consult
@@ -292,9 +286,8 @@ export default function ConsultLandingPage() {
             />
           </div>
           <div>
-            <span className="eyebrow block text-center md:text-left">Meet Mackensie</span>
             <h2
-              className="mt-3 text-center font-serif text-ink-900 md:text-left"
+              className="text-center font-serif text-ink-900 md:text-left"
               style={{ fontSize: "clamp(30px,4vw,44px)", lineHeight: 1.1 }}
             >
               Thirty years of listening to bodies
@@ -342,9 +335,8 @@ export default function ConsultLandingPage() {
       <section id="book" className="scroll-mt-4 bg-sand px-6 py-[clamp(56px,8vw,104px)]">
         <div className="mx-auto max-w-container">
           <div className="text-center">
-            <span className="eyebrow block">Risk-free</span>
             <h2
-              className="mt-3 font-serif text-ink-900"
+              className="font-serif text-ink-900"
               style={{ fontSize: "clamp(32px,4.4vw,52px)", lineHeight: 1.06 }}
             >
               Book your initial consult
@@ -377,9 +369,8 @@ export default function ConsultLandingPage() {
       {/* ── Questions ────────────────────────────────────────────────────── */}
       <section className="px-6 py-[clamp(52px,8vw,96px)]">
         <div className="mx-auto max-w-[760px]">
-          <span className="eyebrow block text-center">Good questions</span>
           <h2
-            className="mt-3 text-center font-serif text-ink-900"
+            className="text-center font-serif text-ink-900"
             style={{ fontSize: "clamp(30px,4vw,44px)", lineHeight: 1.1 }}
           >
             Before you book

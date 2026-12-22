@@ -22,7 +22,7 @@ function FooterNav({
 }) {
   return (
     <nav>
-      <h3 className="eyebrow">{heading}</h3>
+      <h3 className="font-serif text-[23px] leading-[1.2] text-ink-900">{heading}</h3>
       <ul className="mt-4 space-y-2.5">
         {links.map((l) => (
           <li key={l.href}>
@@ -68,7 +68,7 @@ export function Footer() {
 
           {/* Connect */}
           <div>
-            <h3 className="eyebrow">Connect</h3>
+            <h3 className="font-serif text-[23px] leading-[1.2] text-ink-900">Connect</h3>
             <ul className="mt-4 space-y-3 font-sans text-[18px] text-ink-700">
               <li>
                 <a

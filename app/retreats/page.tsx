@@ -50,7 +50,6 @@ export default function RetreatsPage() {
   return (
     <>
       <PageHero
-        eyebrow="Gatherings & Immersions"
         title={
           <>
             Previous <em className="text-copper-800">retreats</em>

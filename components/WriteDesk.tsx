@@ -338,20 +338,20 @@ export function WriteDesk() {
         <article className="px-6 pb-32">
           <header className="pb-[clamp(28px,4vw,44px)] pt-[clamp(40px,6vw,72px)] text-center">
             <div className="mx-auto max-w-[720px]">
-              <span className="eyebrow block" style={{ textAlign: "center" }}>
+              <h1
+                className="font-serif text-ink-900"
+                style={{ fontSize: "clamp(36px,5.2vw,58px)", lineHeight: 1.06 }}
+              >
+                {d.title || "Untitled"}
+              </h1>
+              <p className="mt-4 font-sans text-[18px] text-ink-500">
                 {new Date(`${d.date}T12:00:00`).toLocaleDateString("en-US", {
                   month: "long",
                   day: "numeric",
                   year: "numeric",
                 })}{" "}
-                · {d.kind}
-              </span>
-              <h1
-                className="mt-4 font-serif text-ink-900"
-                style={{ fontSize: "clamp(36px,5.2vw,58px)", lineHeight: 1.06 }}
-              >
-                {d.title || "Untitled"}
-              </h1>
+                · <span className="capitalize">{d.kind}</span>
+              </p>
             </div>
           </header>
           <div className="mx-auto max-w-[680px]">

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Eyebrow, Rule } from "@/components/brand";
+import { Rule } from "@/components/brand";
 import { PageHero } from "@/components/PageHero";
 import { BookingWidget } from "@/components/BookingWidget";
 import { site } from "@/lib/site";
@@ -51,7 +51,6 @@ export default function MedicalIntuitionPage() {
   return (
     <>
       <PageHero
-        eyebrow="Medical Intuition · Shelburne, VT"
         title={
           <>
             When your body knows{" "}
@@ -87,9 +86,8 @@ export default function MedicalIntuitionPage() {
       {/* How a session works */}
       <section className="bg-sand px-6 py-[clamp(48px,7vw,88px)]">
         <div className="mx-auto max-w-container">
-          <Eyebrow align="center">How it works</Eyebrow>
           <h2
-            className="mt-3 text-center font-serif text-ink-900"
+            className="text-center font-serif text-ink-900"
             style={{ fontSize: "clamp(28px,3.8vw,44px)", lineHeight: 1.1 }}
           >
             One call. Three movements.
@@ -140,9 +138,8 @@ export default function MedicalIntuitionPage() {
       <section id="book" className="bg-sand px-6 py-[clamp(56px,8vw,96px)]">
         <div className="mx-auto max-w-container">
           <div className="text-center">
-            <Eyebrow align="center">Risk-free</Eyebrow>
             <h2
-              className="mt-3 font-serif text-ink-900"
+              className="font-serif text-ink-900"
               style={{ fontSize: "clamp(30px,4vw,48px)", lineHeight: 1.08 }}
             >
               Book an initial consult
@@ -169,7 +166,12 @@ export default function MedicalIntuitionPage() {
       {/* FAQ */}
       <section className="px-6 py-[clamp(48px,7vw,88px)]">
         <div className="mx-auto max-w-[760px]">
-          <Eyebrow align="center">Good questions</Eyebrow>
+          <h2
+            className="text-center font-serif text-ink-900"
+            style={{ fontSize: "clamp(28px,3.8vw,44px)", lineHeight: 1.1 }}
+          >
+            Good questions
+          </h2>
           <div className="mt-8 space-y-8">
             {faqs.map((f) => (
               <div key={f.q}>

@@ -1,41 +1,16 @@
 import Link from "next/link";
 
-export function Eyebrow({
-  children,
-  align = "left",
-  paper = false,
-  bracketed = false,
-}: {
-  children: React.ReactNode;
-  align?: "left" | "center";
-  paper?: boolean;
-  bracketed?: boolean;
-}) {
-  return (
-    <span
-      className={`eyebrow ${paper ? "eyebrow-paper" : ""} block`}
-      style={{ textAlign: align }}
-    >
-      {bracketed ? <>&#91;&nbsp;{children}&nbsp;&#93;</> : children}
-    </span>
-  );
-}
-
 export function SectionHeading({
-  eyebrow,
   title,
   lead,
   align = "left",
   ink = false,
-  bracketed = false,
   as: Tag = "h2",
 }: {
-  eyebrow?: string;
   title: string;
   lead?: string;
   align?: "left" | "center";
   ink?: boolean;
-  bracketed?: boolean;
   as?: "h1" | "h2" | "h3";
 }) {
   return (
@@ -43,13 +18,6 @@ export function SectionHeading({
       className={align === "center" ? "mx-auto max-w-[44ch]" : ""}
       style={{ textAlign: align }}
     >
-      {eyebrow && (
-        <div className="mb-4">
-          <Eyebrow align={align} paper={ink} bracketed={bracketed}>
-            {eyebrow}
-          </Eyebrow>
-        </div>
-      )}
       <Tag
         className={`font-serif ${ink ? "text-paper-2" : "text-ink-900"}`}
         style={{ fontSize: "clamp(30px, 4vw, 48px)", lineHeight: 1.1 }}
@@ -112,7 +80,6 @@ export function Rule({
 }
 
 type Offering = {
-  eyebrow: string;
   title: string;
   price: string;
   note?: string;
@@ -145,7 +112,6 @@ export function OfferingCard({ o }: { o: Offering }) {
         />
       </div>
       <div className="flex flex-1 flex-col gap-3.5 p-[30px]">
-        <Eyebrow>{o.eyebrow}</Eyebrow>
         <h3 className="font-serif text-[32px] leading-[1.1] text-ink-900">
           {o.title}
         </h3>

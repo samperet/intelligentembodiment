@@ -52,16 +52,6 @@
     padding-block: clamp(72px, 12vw, 128px);
   }
 
-  /* Signature tracked eyebrow label */
-  .eyebrow {
-    @apply font-sans uppercase text-copper-800;
-    font-size: 14px;
-    font-weight: 500;
-    letter-spacing: 0.24em;
-  }
-  .eyebrow-paper {
-    @apply text-copper-500;
-  }
   /* Italic serif lead line */
   .lead {
     @apply font-serif italic text-ink-500;

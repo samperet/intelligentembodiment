@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { BookingWidget } from "@/components/BookingWidget";
-import { Eyebrow } from "@/components/brand";
 import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -25,9 +24,8 @@ export default function BookPage({
           height={72}
           className="mx-auto mb-6"
         />
-        <Eyebrow align="center">Book a Session</Eyebrow>
         <h1
-          className="mt-3 font-serif text-ink-900"
+          className="font-serif text-ink-900"
           style={{ fontSize: "clamp(34px,5vw,54px)", lineHeight: 1.05 }}
         >
           Reserve your session

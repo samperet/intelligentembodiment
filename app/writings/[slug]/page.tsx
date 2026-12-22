@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Eyebrow, Rule } from "@/components/brand";
+import { Rule } from "@/components/brand";
 import { writings } from "@/lib/content";
 import { getAllWritings, getWritingMerged } from "@/lib/contentStore";
 
@@ -53,15 +53,15 @@ export default async function WritingPage({
           className="pointer-events-none absolute left-1/2 top-[-40%] w-[min(560px,110%)] -translate-x-1/2 select-none opacity-[0.045]"
         />
         <div className="relative mx-auto max-w-[720px]">
-          <Eyebrow align="center">
-            {date} · {w.kind}
-          </Eyebrow>
           <h1
-            className="mt-4 font-serif text-ink-900"
+            className="font-serif text-ink-900"
             style={{ fontSize: "clamp(36px,5.2vw,58px)", lineHeight: 1.06 }}
           >
             {w.title}
           </h1>
+          <p className="mt-4 font-sans text-[18px] text-ink-500">
+            {date} · <span className="capitalize">{w.kind}</span>
+          </p>
         </div>
       </header>
 

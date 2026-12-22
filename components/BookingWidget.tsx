@@ -239,7 +239,7 @@ export function BookingWidget({
     }
     // Never book at full price past a code that wasn't accepted.
     if (giftInput?.trim() && !gift) {
-      setError(giftError || "That gift certificate code isn't complete. Check it, or clear it to book without one.");
+      setError(giftError || "That coupon code isn't complete. Check it, or clear it to book without one.");
       return;
     }
     setSubmitting(true);
@@ -338,11 +338,9 @@ export function BookingWidget({
                   className="pointer-events-none absolute inset-2.5 rounded-[22px] border border-copper-300/40"
                 />
                 <div className="relative">
-                  <span className="block font-sans text-[14px] font-medium uppercase tracking-[0.28em] text-copper-300">
-                    Medical Intuition
-                  </span>
-                  <h3 className="mt-3 font-serif text-[34px] leading-[1.1] text-white sm:text-[40px]">
-                    Initial Consult
+                  <h3 className="font-serif text-[clamp(27px,8.6vw,34px)] leading-[1.12] text-white sm:text-[42px]">
+                    Medical Intuition{" "}
+                    <em className="block text-copper-300">Initial Consult</em>
                   </h3>
                   <div className="mx-auto mt-4 flex w-[120px] items-center gap-2.5" aria-hidden="true">
                     <span className="h-px flex-1 bg-copper-300/60" />
@@ -568,7 +566,7 @@ export function BookingWidget({
                             ) : (
                               <div>
                                 <Field
-                                  label="Gift certificate code"
+                                  label="Coupon Code"
                                   autoFocus
                                   autoComplete="off"
                                   placeholder="XXXX-XXXX"

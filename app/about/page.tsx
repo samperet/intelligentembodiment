@@ -3,7 +3,7 @@ import path from "node:path";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHero } from "@/components/PageHero";
-import { Eyebrow, Stat } from "@/components/brand";
+import { Stat } from "@/components/brand";
 import { RetreatInterest } from "@/components/RetreatInterest";
 import { aboutPillars, lineageTeachers, getStats } from "@/lib/content";
 
@@ -56,7 +56,6 @@ export default function AboutPage() {
   return (
     <>
       <PageHero
-        eyebrow="Healer · Teacher · Guide"
         title={
           <>
             Three decades of{" "}
@@ -95,7 +94,12 @@ export default function AboutPage() {
       {/* Her path — narrative bio */}
       <section className="px-6 pb-[clamp(48px,7vw,80px)]">
         <div className="mx-auto max-w-[760px]">
-          <Eyebrow align="center">My Path</Eyebrow>
+          <h2
+            className="text-center font-serif text-ink-900"
+            style={{ fontSize: "clamp(28px,3.8vw,44px)", lineHeight: 1.1 }}
+          >
+            My Path
+          </h2>
           <div className="mt-6 space-y-5 font-sans text-[21px] leading-[1.8] text-ink-700">
             <p>
               Integrating credentials with lived wisdom, Mackensie has woven
@@ -189,9 +193,12 @@ export default function AboutPage() {
           style={{ filter: "brightness(0) invert(1)" }}
         />
         <div className="relative mx-auto max-w-[900px] text-center">
-          <Eyebrow align="center" paper>
-            Lineage & Teachers
-          </Eyebrow>
+          <h2
+            className="font-serif text-white"
+            style={{ fontSize: "clamp(28px,3.8vw,44px)", lineHeight: 1.1 }}
+          >
+            Lineage &amp; Teachers
+          </h2>
           <div className="mx-auto mt-6 flex max-w-[760px] flex-wrap items-center justify-center gap-x-5 gap-y-2.5">
             {lineageTeachers.map((t, i) => (
               <span key={t.name} className="inline-flex items-center gap-5">
@@ -221,9 +228,8 @@ export default function AboutPage() {
       {/* Newsletter signup (moved from home) */}
       <section id="newsletter" className="ie-section bg-sand px-6">
         <div className="mx-auto max-w-container text-center">
-          <Eyebrow align="center">Stay in Touch</Eyebrow>
           <h2
-            className="mt-3 font-serif text-ink-900"
+            className="font-serif text-ink-900"
             style={{ fontSize: "clamp(30px,4vw,48px)", lineHeight: 1.08 }}
           >
             Retreats &amp; gatherings

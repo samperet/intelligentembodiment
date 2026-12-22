@@ -339,8 +339,7 @@ export function MediaPlayer({
             <header className="mt-5 flex items-center gap-5 sm:gap-7">
               <Cover src={covers[shown.slug]} className="h-28 w-28 flex-none rounded-2xl shadow-md sm:h-40 sm:w-40" />
               <div className="min-w-0">
-                <span className="eyebrow block">Artist</span>
-                <h1 className="mt-2 font-serif text-[34px] leading-[1.05] text-ink-900 sm:text-[48px]">{shown.name}</h1>
+                <h1 className="font-serif text-[34px] leading-[1.05] text-ink-900 sm:text-[48px]">{shown.name}</h1>
                 <p className="mt-2 font-sans text-[15px] text-ink-400">
                   {shown.count} recording{shown.count === 1 ? "" : "s"}
                   {shown.duration > 0 && ` · ${formatTotal(shown.duration)}`}
@@ -479,7 +478,7 @@ export function MediaPlayer({
               <IconButton label="Close the player" onClick={closeSheet}>
                 <Chevron dir="down" />
               </IconButton>
-              <span className="eyebrow">{playing ? "Now playing" : "Ready"}</span>
+              <span className="font-sans text-[16px] text-ink-500">{playing ? "Now playing" : "Ready"}</span>
               <span className="w-11" />
             </div>
 
@@ -551,7 +550,6 @@ export function MediaPlayer({
 function Hero() {
   return (
     <PageHero
-      eyebrow="Client Library"
       title={
         <>
           The listening <em className="text-copper-800">room</em>

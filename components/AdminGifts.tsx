@@ -238,13 +238,13 @@ export function AdminGifts() {
             <input type="text" maxLength={80} autoComplete="off" {...field("fromName")} />
           </label>
           <label className="block">
-            <span className="field-label">Personal message (optional)</span>
+            <span className="field-label">Personal note (optional)</span>
             <textarea rows={3} maxLength={GIFT_MESSAGE_MAX} {...field("message")} />
-            {form.message.length > GIFT_MESSAGE_MAX - 60 && (
-              <span className="mt-1 block font-sans text-[14px] text-ink-400">
-                {GIFT_MESSAGE_MAX - form.message.length} characters left
-              </span>
-            )}
+            <span className="mt-1.5 block font-sans text-[15px] text-ink-500">
+              Appears on the certificate and in the email.
+              {form.message.length > GIFT_MESSAGE_MAX - 60 &&
+                ` ${GIFT_MESSAGE_MAX - form.message.length} characters left.`}
+            </span>
           </label>
 
           <div className="-mx-3 sm:mx-0">

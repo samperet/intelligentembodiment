@@ -17,7 +17,6 @@ export default async function WritingsPage() {
   return (
     <>
       <PageHero
-        eyebrow="The Blog"
         title={
           <>
             Writings <em className="text-copper-800">along the way</em>
@@ -35,17 +34,17 @@ export default async function WritingsPage() {
                 href={`/writings/${w.slug}`}
                 className="group block rounded-xl border border-[color:var(--border)] bg-paper-2 p-8 transition hover:border-[color:var(--border-strong)] hover:shadow-md sm:p-10"
               >
-                <p className="font-sans text-[14px] font-medium uppercase tracking-[0.2em] text-ink-400">
+                <h2 className="font-serif text-[34px] leading-[1.1] text-ink-900 transition group-hover:text-copper-900">
+                  {w.title}
+                </h2>
+                <p className="mt-2 font-sans text-[17px] text-ink-500">
                   {new Date(w.date + "T12:00:00").toLocaleDateString("en-US", {
                     month: "long",
                     day: "numeric",
                     year: "numeric",
                   })}{" "}
-                  · {w.kind}
+                  · <span className="capitalize">{w.kind}</span>
                 </p>
-                <h2 className="mt-3 font-serif text-[34px] leading-[1.1] text-ink-900 transition group-hover:text-copper-900">
-                  {w.title}
-                </h2>
                 <p className="mt-3 max-w-[62ch] font-serif text-[20px] italic leading-[1.6] text-ink-500">
                   {w.excerpt}
                 </p>

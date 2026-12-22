@@ -11,8 +11,8 @@ import { getService, site } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
-const title = "A gift for you";
-const description = `A gift certificate for one session with ${site.practitioner}.`;
+const title = "Gift certificate";
+const description = `Good for one session with ${site.practitioner}.`;
 
 // The link belongs to the recipient: it stays out of search engines, and names
 // stay out of link previews.
@@ -24,8 +24,8 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title, description, images: ["/og.jpg"] },
 };
 
+/** Above the certificate once it's spoken for; until then it speaks for itself. */
 const HEADING = {
-  ready: title,
   booked: "Your session is booked",
   used: "This gift has been used",
 };
@@ -56,12 +56,14 @@ export default async function GiftPage({ params }: { params: { code: string } })
       className="px-5 pb-[clamp(64px,10vw,120px)] pt-[clamp(20px,4vw,44px)] print:p-0"
     >
       <div className="mx-auto max-w-[760px]">
-        <h1
-          className="mb-[clamp(22px,4vw,36px)] text-center font-serif text-ink-900 print:hidden"
-          style={{ fontSize: "clamp(36px,5vw,52px)", lineHeight: 1.08 }}
-        >
-          {HEADING[stage]}
-        </h1>
+        {stage !== "ready" && (
+          <h1
+            className="mb-[clamp(22px,4vw,36px)] text-center font-serif text-ink-900 print:hidden"
+            style={{ fontSize: "clamp(36px,5vw,52px)", lineHeight: 1.08 }}
+          >
+            {HEADING[stage]}
+          </h1>
+        )}
 
         <GiftCertificate
           service={service}
@@ -70,6 +72,7 @@ export default async function GiftPage({ params }: { params: { code: string } })
           message={gift.message}
           code={gift.code}
           stamp={stage === "ready" ? undefined : stage}
+          titleAs={stage === "ready" ? "h1" : "h2"}
         />
 
         {stage === "ready" && (

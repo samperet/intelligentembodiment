@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import Link from "next/link";
-import { Eyebrow, Rule, Stat } from "@/components/brand";
+import { Rule, Stat } from "@/components/brand";
 import { TestimonialCarousel } from "@/components/TestimonialCarousel";
 import { Suspense } from "react";
 import { BookingWidget } from "@/components/BookingWidget";
@@ -45,9 +45,8 @@ export default function HomePage() {
         <div className="relative mx-auto flex max-w-[880px] animate-fade-up flex-col items-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/mandala.png" alt="" width={104} height={104} className="mb-7" />
-          <Eyebrow align="center">Massage · Yoga · Qigong · Guide</Eyebrow>
           <h1
-            className="mt-5 font-serif text-ink-900"
+            className="font-serif text-ink-900"
             style={{ fontSize: "clamp(40px,6.6vw,78px)", lineHeight: 1.02 }}
           >
             Intelligent Embodiment
@@ -57,6 +56,9 @@ export default function HomePage() {
             style={{ fontSize: "clamp(20px,2.8vw,30px)", lineHeight: 1.3 }}
           >
             Awake in the Body
+          </p>
+          <p className="mt-4 font-sans text-[19px] leading-[1.6] text-ink-500">
+            Massage · Yoga · Qigong · Guide
           </p>
           <div className="mt-9 flex flex-wrap justify-center gap-3.5">
             <Link href="/#book" className="btn btn-primary btn-lg">
@@ -161,9 +163,8 @@ export default function HomePage() {
                 />
               </div>
               <div>
-                <Eyebrow>Healer · Teacher · Guide</Eyebrow>
                 <h2
-                  className="mt-3 font-serif text-ink-900"
+                  className="text-balance font-serif text-ink-900"
                   style={{ fontSize: "clamp(30px,4vw,46px)", lineHeight: 1.1 }}
                 >
                   Three decades of devoted practice
@@ -180,9 +181,8 @@ export default function HomePage() {
             </div>
           ) : (
             <div className="mx-auto max-w-[720px] text-center">
-              <Eyebrow align="center">Healer · Teacher · Guide</Eyebrow>
               <h2
-                className="mt-3 font-serif text-ink-900"
+                className="font-serif text-ink-900"
                 style={{ fontSize: "clamp(30px,4vw,46px)", lineHeight: 1.1 }}
               >
                 Three decades of devoted practice
@@ -218,7 +218,12 @@ export default function HomePage() {
           className="pointer-events-none absolute bottom-[-24%] right-[-8%] w-[440px] opacity-[0.05]"
         />
         <div className="relative mx-auto max-w-container">
-          <Eyebrow align="center">Testimonials from previous work</Eyebrow>
+          <h2
+            className="text-center font-serif text-ink-900"
+            style={{ fontSize: "clamp(28px,3.8vw,44px)", lineHeight: 1.1 }}
+          >
+            Testimonials from previous work
+          </h2>
           <div className="mt-[clamp(32px,5vw,56px)]">
             <TestimonialCarousel />
           </div>

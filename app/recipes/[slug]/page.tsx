@@ -3,7 +3,7 @@ import path from "node:path";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Eyebrow, Rule } from "@/components/brand";
+import { Rule } from "@/components/brand";
 import { recipes } from "@/lib/content";
 import { getRecipeMerged } from "@/lib/contentStore";
 
@@ -63,13 +63,13 @@ export default async function RecipePage({
           className="pointer-events-none absolute left-1/2 top-[-40%] w-[min(560px,110%)] -translate-x-1/2 select-none opacity-[0.045]"
         />
         <div className="relative mx-auto max-w-[720px]">
-          <Eyebrow align="center">From the Ayurvedic Kitchen · {r.tag}</Eyebrow>
           <h1
-            className="mt-4 font-serif text-ink-900"
+            className="font-serif text-ink-900"
             style={{ fontSize: "clamp(38px,5.4vw,60px)", lineHeight: 1.05 }}
           >
             {r.title}
           </h1>
+          {r.tag && <p className="mt-3 font-sans text-[20px] text-copper-800">{r.tag}</p>}
         </div>
       </header>
 
@@ -198,11 +198,9 @@ export default async function RecipePage({
 
 function Meta({ k, v }: { k: string; v: string }) {
   return (
-    <div>
-      <span className="block font-sans text-[13px] font-medium uppercase tracking-[0.2em] text-ink-400">
-        {k}
-      </span>
-      <span className="font-serif text-[20px] text-ink-900">{v}</span>
+    <div className="flex items-baseline gap-2.5">
+      <span className="font-sans text-[17px] text-ink-500">{k}</span>
+      <span className="font-serif text-[21px] text-ink-900">{v}</span>
     </div>
   );
 }
