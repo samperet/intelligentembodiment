@@ -55,21 +55,23 @@ function shell(opts: {
   inner: string;
   /** Its own block above the letter (the gift certificate). */
   banner?: string;
+  width?: number;
 }): string {
   const year = new Date().getFullYear();
+  const width = opts.width ?? 600;
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="x-apple-disable-message-reformatting">
-<title>${esc(opts.heading)}</title>
+<title>${esc(opts.heading)}</title>${opts.banner ? `\n<style>${KEEP_LIGHT}</style>` : ""}
 </head>
-<body style="margin:0;padding:0;background:${PAPER};-webkit-text-size-adjust:100%;">
+<body class="body" style="margin:0;padding:0;background:${PAPER};-webkit-text-size-adjust:100%;">
   <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:${PAPER};">${esc(opts.preheader)}</div>
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${PAPER};">
     <tr><td align="center" style="padding:36px 16px;">
-      <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;">
+      <table role="presentation" width="${width}" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:${width}px;">
 
         <tr><td align="center" style="padding:4px 0 26px;">
           <img src="${MANDALA}" width="58" height="58" alt="" style="display:block;margin:0 auto 12px;">
@@ -203,43 +205,57 @@ export function bookingOwnerEmail(o: {
 const SCRIPT = "font-family:'Snell Roundhand',Gabriola,cursive;";
 const FOIL = "#E0BEA9"; // light copper, on indigo
 const HAIRLINE = "#8E747F"; // the same at half strength
+const PLATE = "#E8CDBC"; // behind the code
+// In dark mode, Gmail on iPhones turns light lettering dark but leaves the art
+// behind it as it is. These two layers turn it back, and only Gmail sees them:
+// hteumeuleu.com/2021/fixing-gmail-dark-mode-css-blend-modes
+const KEEP_LIGHT =
+  "u + .body .gmail-blend-screen { background:#000; mix-blend-mode:screen; } u + .body .gmail-blend-difference { background:#000; mix-blend-mode:difference; }";
 // For what the giver types: a long web address wraps instead of stretching the email.
 const WRAP = "overflow-wrap:anywhere;word-break:break-word;";
 
-/** The certificate, matching components/GiftCertificate.tsx, plus the giver's note. */
-function certificate(o: {
+/**
+ * The certificate, matching components/GiftCertificate.tsx, plus the giver's
+ * note. The admin form previews this one. Flat copper behind the code, since
+ * Outlook and Yahoo don't show gradients.
+ */
+export function giftCertificate(o: {
   toName: string;
   fromName?: string;
   message?: string;
   code: string;
-  service: string;
-  byPhone: boolean;
+  service: Pick<Service, "name" | "category">;
 }): string {
-  const art = `${HOST}/imagery/gift-email.jpg`;
+  // Emails sent before this one still load imagery/gift-email.jpg.
+  const art = `${HOST}/imagery/gift-email-wide.jpg`;
   const rule = `<td width="62"><div style="height:1px;line-height:1px;font-size:0;background:${HAIRLINE};">&nbsp;</div></td>`;
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;">
-            <tr><td background="${art}" bgcolor="#322E62" style="background-color:#322E62;background-image:url(${art});background-position:center;background-size:cover;border-radius:22px;padding:11px;">
+            <tr><td background="${art}" bgcolor="#322E62" style="background-color:#322E62;background-image:url(${art});background-position:center;background-size:cover;border-radius:22px;padding:10px;">
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;border:1px solid ${HAIRLINE};border-radius:14px;">
-                <tr><td align="center" style="padding:36px 22px 36px;text-align:center;">
-                  <img src="${HOST}/imagery/mandala-white.png" width="64" height="64" alt="" style="display:block;margin:0 auto 20px;">
+                <tr><td align="center" style="padding:24px 20px 26px;text-align:center;">
+                  <img src="${HOST}/imagery/mandala-white.png" width="48" height="48" alt="" style="display:block;margin:0 auto 12px;">
+                  <div class="gmail-blend-screen"><div class="gmail-blend-difference">
                   <div style="font-family:Georgia,'Times New Roman',serif;font-size:26px;line-height:1.2;color:${FOIL};">Gift Certificate</div>
-                  <div style="${SCRIPT}${WRAP}font-size:${o.toName.length > 20 ? 34 : 46}px;line-height:1.25;color:#FFFFFF;margin:8px 0 14px;">${esc(o.toName)}</div>
+                  <div style="${SCRIPT}${WRAP}font-size:${o.toName.length > 20 ? 34 : 46}px;line-height:1.2;color:#FFFFFF;margin:4px 0 10px;">${esc(o.toName)}</div>
                   <table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto;"><tr>${rule}<td style="padding:0 9px;font-size:9px;line-height:9px;color:${FOIL};">&#9670;</td>${rule}</tr></table>
-                  <div style="font-family:Georgia,'Times New Roman',serif;font-size:29px;line-height:1.2;color:#FFFFFF;margin:20px 0 8px;">One ${esc(o.service)}</div>
-                  <div style="font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#E0DEEC;">${o.byPhone ? "by phone with" : "with"} Mackensie Satya Priya</div>
+                  <div style="font-family:Georgia,'Times New Roman',serif;font-size:29px;line-height:1.2;color:#FFFFFF;margin:14px 0 4px;">One ${esc(o.service.name)}</div>
+                  <div style="font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#E0DEEC;">${o.service.category === "phone" ? "by phone with" : "with"} Mackensie Satya Priya</div>
                   ${
                     o.message
-                      ? `<div style="font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:19px;line-height:1.55;color:#F2E3D8;margin:24px auto 0;max-width:420px;text-wrap:balance;${WRAP}">&ldquo;${esc(o.message).replace(/\n/g, "<br>")}&rdquo;</div>`
+                      ? `<div style="font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:19px;line-height:1.5;color:#F2E3D8;margin:16px auto 0;max-width:540px;text-wrap:balance;${WRAP}">&ldquo;${esc(o.message).replace(/\n/g, "<br>")}&rdquo;</div>`
                       : ""
                   }
                   ${
                     o.fromName
-                      ? `<div style="margin:${o.message ? 12 : 22}px 0 0;color:#FFFFFF;"><span style="font-family:Arial,Helvetica,sans-serif;font-size:15px;color:${FOIL};">From</span>${o.fromName.length > 22 ? "<br>" : "&nbsp;&nbsp;"}<span style="${SCRIPT}${WRAP}font-size:30px;line-height:1.3;">${esc(o.fromName)}</span></div>`
+                      ? `<div style="margin:${o.message ? 8 : 12}px 0 0;color:#FFFFFF;"><span style="font-family:Arial,Helvetica,sans-serif;font-size:15px;color:${FOIL};">From</span>${o.fromName.length > 22 ? "<br>" : "&nbsp;&nbsp;"}<span style="${SCRIPT}${WRAP}font-size:30px;line-height:1.3;">${esc(o.fromName)}</span></div>`
                       : ""
                   }
-                  <table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:28px auto 0;border-collapse:separate;"><tr><td align="center" style="border:1px solid ${HAIRLINE};border-radius:999px;padding:13px 34px 9px;text-align:center;font-family:Arial,Helvetica,sans-serif;line-height:1.4;">
-                    <div style="font-size:15px;letter-spacing:2px;padding-left:2px;color:${FOIL};">Coupon Code</div>
-                    <div style="font-size:18px;letter-spacing:3px;padding-left:3px;color:#FFFFFF;">${o.code}</div>
+                  </div></div>
+                  <table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:18px auto 0;border-collapse:separate;"><tr><td bgcolor="${PLATE}" style="background-color:${PLATE};border-radius:12px;padding:3px;">
+                    <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;border:1px solid #B09792;border-radius:9px;"><tr><td align="center" style="padding:10.5px 18px 7.5px;text-align:center;font-family:Arial,Helvetica,sans-serif;">
+                      <div style="font-size:15px;line-height:15px;letter-spacing:1.5px;padding-left:1.5px;color:${INDIGO};">Coupon Code</div>
+                      <div style="font-size:22px;line-height:22px;font-weight:bold;letter-spacing:2px;padding-left:2px;margin-top:6px;color:#201E3E;white-space:nowrap;">${o.code}</div>
+                    </td></tr></table>
                   </td></tr></table>
                 </td></tr>
               </table>
@@ -275,7 +291,8 @@ export function giftEmail(o: {
       preheader: `One ${service} with Mackensie Satya Priya${from ? `, a gift${from}` : ""}.`,
       heading: "Your session is waiting",
       inner,
-      banner: certificate({ ...o, service, byPhone }),
+      banner: giftCertificate(o),
+      width: 680, // room for the certificate to be wider than it is tall
     }),
     text: `Dear ${o.toName},
 

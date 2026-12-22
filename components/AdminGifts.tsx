@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { giftCertificate } from "@/lib/emails";
 import { GIFT_MESSAGE_MAX, giftStage, type Gift, type GiftStage } from "@/lib/giftShared";
 import { TIMEZONE, getService, services } from "@/lib/site";
-import { GiftCertificate } from "./GiftCertificate";
 
 const BLANK = { serviceId: services[0].id, toName: "", toEmail: "", fromName: "", message: "" };
 
@@ -249,13 +249,17 @@ export function AdminGifts() {
 
           <div className="-mx-3 sm:mx-0">
             <span className="field-label ml-3 sm:ml-0">Preview of the email</span>
-            <GiftCertificate
-              inEmail
-              service={getService(form.serviceId)!}
-              toName={form.toName.trim() || "Their name"}
-              fromName={form.fromName.trim()}
-              message={form.message.trim()}
-              code="XXXX-XXXX"
+            <div
+              data-gift-preview
+              dangerouslySetInnerHTML={{
+                __html: giftCertificate({
+                  service: getService(form.serviceId)!,
+                  toName: form.toName.trim() || "Their name",
+                  fromName: form.fromName.trim(),
+                  message: form.message.trim(),
+                  code: "XXXX-XXXX",
+                }),
+              }}
             />
           </div>
 

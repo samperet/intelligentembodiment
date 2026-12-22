@@ -55,7 +55,7 @@ export default async function GiftPage({ params }: { params: { code: string } })
       data-gift-page
       className="px-5 pb-[clamp(64px,10vw,120px)] pt-[clamp(20px,4vw,44px)] print:p-0"
     >
-      <div className="mx-auto max-w-[760px]">
+      <div className="mx-auto max-w-[920px]">
         {stage !== "ready" && (
           <h1
             className="mb-[clamp(22px,4vw,36px)] text-center font-serif text-ink-900 print:hidden"
@@ -83,7 +83,7 @@ export default async function GiftPage({ params }: { params: { code: string } })
           </div>
         )}
 
-        <div className="mt-6 text-center font-sans text-[19px] leading-[1.7] text-ink-500 print:hidden">
+        <div className="mx-auto mt-6 max-w-[760px] text-center font-sans text-[19px] leading-[1.7] text-ink-500 print:hidden">
           {stage === "ready" ? (
             <>
               <p className="mx-auto max-w-[46ch]">
