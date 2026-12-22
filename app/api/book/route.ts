@@ -194,6 +194,7 @@ export async function POST(request: Request) {
       gift,
       when: whenLabel,
       where: serviceLocation(service),
+      byPhone: service.category === "phone",
     });
     await sendEmail({
       to: [email],

@@ -106,11 +106,14 @@ export function bookingClientEmail(o: {
   gift?: string;
   when: string;
   where: string;
+  /** A phone consult, so the greeting can't mention the massage table. */
+  byPhone: boolean;
 }): Email {
   const cost = o.gift ? "Gift certificate" : `$${o.price}`;
   const policy = o.gift ? site.giftCancellationPolicy : site.cancellationPolicy;
+  const lookForward = o.byPhone ? "speaking with you" : "meeting you on the table";
   const inner = `
-    <p style="${P}text-align:center;margin:0 0 24px;">Dear ${esc(firstName(o.name))}, thank you for booking. I look forward to meeting you on the table.</p>
+    <p style="${P}text-align:center;margin:0 0 24px;">Dear ${esc(firstName(o.name))}, thank you for booking. I look forward to ${lookForward}.</p>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid ${BORDER};border-bottom:1px solid ${BORDER};margin:0 0 22px;">
       ${detailRow("Session", `${esc(o.service)} &nbsp;&middot;&nbsp; ${cost}`)}
       ${detailRow("When", esc(o.when))}
