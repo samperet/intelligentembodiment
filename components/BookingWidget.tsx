@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useCallback, useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
 import {
   services,
   isServiceBookable,
@@ -12,6 +13,7 @@ import {
 import { WhatToExpect } from "./WhatToExpect";
 import { readUtmSource } from "./UtmCapture";
 import { normalizeCell } from "@/lib/phone";
+import { normalizeGiftCode } from "@/lib/giftShared";
 
 type Slot = { start: string; end: string; label: string };
 
@@ -37,26 +39,37 @@ function startOfToday(): Date {
 export function BookingWidget({
   initialService,
   only,
+  certificate,
 }: {
   initialService?: string;
   /** Show just one kind of session (e.g. "phone" on the consult landing page). */
   only?: Service["category"];
+  /** On a gift certificate's own page: a single button books what it covers. */
+  certificate?: { code: string; serviceId: string; toName: string };
 }) {
+  const router = useRouter();
+  const blankForm = { name: certificate?.toName ?? "", email: "", phone: "", notes: "" };
   const [service, setService] = useState<Service | null>(
-    services.find((s) => s.id === initialService) ?? null,
+    services.find((s) => s.id === (certificate?.serviceId ?? initialService)) ?? null,
   );
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [slots, setSlots] = useState<Slot[]>([]);
   const [slotsLoading, setSlotsLoading] = useState(false);
   const [selectedSlot, setSelectedSlot] = useState<Slot | null>(null);
 
-  const [form, setForm] = useState({ name: "", email: "", phone: "", notes: "" });
+  const [form, setForm] = useState(blankForm);
+  // A gift certificate covering the session: the code once it's checked, plus
+  // what was typed for it (null until "Have a gift certificate?" is opened).
+  const [gift, setGift] = useState<string | null>(certificate?.code ?? null);
+  const [giftInput, setGiftInput] = useState<string | null>(null);
+  const [giftError, setGiftError] = useState<string | null>(null);
+  const giftCheck = useRef("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmation, setConfirmation] = useState<null | {
     when: string;
     service: string;
-    price: number;
+    gift?: string;
     where?: string;
   }>(null);
   // Choosing a session opens the calendar and details in a pop-up.
@@ -109,6 +122,7 @@ export function BookingWidget({
   const bookableServices = services.filter(
     (s) =>
       (!only || s.category === only) &&
+      (!certificate || s.id === certificate.serviceId) &&
       (accept
         ? isServiceBookable(s, {
             acceptingMassage: accept.massage,
@@ -147,21 +161,48 @@ export function BookingWidget({
     setConfirmation(null);
     setSelectedSlot(null);
     setSlots([]);
+    // A certificate typed in for another session may not cover this one.
+    if (giftInput) void typeGift(giftInput, s.id);
     if (selectedDate) void loadSlots(selectedDate, s.id);
+  }
+
+  /** Check a certificate code as soon as it's complete; no button to press. */
+  async function typeGift(value: string, serviceId: string) {
+    setGiftInput(value);
+    setGift(null);
+    setGiftError(null);
+    setError(null);
+    const code = normalizeGiftCode(value);
+    giftCheck.current = `${code}/${serviceId}`;
+    if (!code) return;
+    const isLatest = () => giftCheck.current === `${code}/${serviceId}`;
+    try {
+      const res = await fetch(`/api/gift?code=${code}&service=${serviceId}`);
+      const data = await res.json();
+      if (!isLatest()) return;
+      if (!res.ok) throw new Error(data.error);
+      setGift(data.code);
+    } catch (e: any) {
+      if (isLatest()) setGiftError(e.message || "We couldn't check that code. Please try again.");
+    }
   }
 
   const close = useCallback(() => {
     setOpen(false);
+    if (!confirmation) return;
+    // The certificate's page now shows it as used.
+    if (certificate) return router.refresh();
     // After a booking, start fresh next time.
-    if (confirmation) {
-      setConfirmation(null);
-      setService(null);
-      setSelectedDate(null);
-      setSelectedSlot(null);
-      setSlots([]);
-      setForm({ name: "", email: "", phone: "", notes: "" });
-    }
-  }, [confirmation]);
+    setConfirmation(null);
+    setService(null);
+    setSelectedDate(null);
+    setSelectedSlot(null);
+    setSlots([]);
+    setForm({ name: "", email: "", phone: "", notes: "" });
+    setGift(null);
+    setGiftInput(null);
+    setGiftError(null);
+  }, [confirmation, certificate, router]);
 
   useEffect(() => {
     if (!open) return;
@@ -196,6 +237,11 @@ export function BookingWidget({
       setError("Please enter a valid cell phone number, including the area code.");
       return;
     }
+    // Never book at full price past a code that wasn't accepted.
+    if (giftInput?.trim() && !gift) {
+      setError(giftError || "That gift certificate code isn't complete. Check it, or clear it to book without one.");
+      return;
+    }
     setSubmitting(true);
     setError(null);
     try {
@@ -206,12 +252,13 @@ export function BookingWidget({
           serviceId: service.id,
           start: selectedSlot.start,
           ...form,
+          gift: gift ?? undefined,
           source: readUtmSource(),
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Something went wrong.");
-      setConfirmation({ when: data.when, service: data.service, price: data.price, where: data.where });
+      setConfirmation({ when: data.when, service: data.service, gift: data.gift, where: data.where });
     } catch (e: any) {
       setError(e.message);
     } finally {
@@ -235,9 +282,19 @@ export function BookingWidget({
           Not currently booking
         </h2>
         <p className="mx-auto mt-3 max-w-[40ch] font-sans text-[19px] leading-[1.7] text-ink-500">
-          Mackensie isn&apos;t accepting new appointments online right now.
-          Please call or text to be added to the list, and you&apos;ll hear as
-          soon as sessions reopen.
+          {certificate ? (
+            <>
+              This session isn&apos;t being booked online right now. Please call
+              or text Mackensie to arrange it. Your gift certificate is still
+              good.
+            </>
+          ) : (
+            <>
+              Mackensie isn&apos;t accepting new appointments online right now.
+              Please call or text to be added to the list, and you&apos;ll hear
+              as soon as sessions reopen.
+            </>
+          )}
         </p>
         <a href={site.phoneHref} className="btn btn-secondary btn-md mt-7">
           {site.phone}
@@ -248,112 +305,123 @@ export function BookingWidget({
 
   return (
     <div className="mx-auto grid max-w-4xl gap-6">
-      {/* Step 1, Session: medical intuition first, then massage */}
-      <StepCard showHeader={false}>
-        <div className="mx-auto grid max-w-[600px] gap-12">
-          {consult && (
-            <article
-              className={`relative overflow-hidden rounded-[28px] bg-gradient-to-br from-indigo-800 via-indigo-700 to-indigo-900 px-7 py-9 text-center shadow-lg transition sm:px-10 sm:py-11 ${
-                service?.id === consult.id ? "ring-2 ring-copper-300 ring-offset-2 ring-offset-sand" : ""
-              }`}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/mandala.png"
-                alt=""
-                aria-hidden="true"
-                className="pointer-events-none absolute -right-16 -top-16 w-[260px] select-none opacity-[0.08]"
-                style={{ filter: "brightness(0) invert(1)" }}
-              />
-              {/* Fine copper inner frame */}
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-2.5 rounded-[22px] border border-copper-300/40"
-              />
-              <div className="relative">
-                <span className="block font-sans text-[14px] font-medium uppercase tracking-[0.28em] text-copper-300">
-                  Medical Intuition
-                </span>
-                <h3 className="mt-3 font-serif text-[34px] leading-[1.1] text-white sm:text-[40px]">
-                  Initial Consult
-                </h3>
-                <div className="mx-auto mt-4 flex w-[120px] items-center gap-2.5" aria-hidden="true">
-                  <span className="h-px flex-1 bg-copper-300/60" />
-                  <span className="h-[5px] w-[5px] rotate-45 bg-copper-300" />
-                  <span className="h-px flex-1 bg-copper-300/60" />
+      {/* Step 1, Session: medical intuition first, then massage. On a gift
+          certificate's page the session is already chosen. */}
+      {certificate ? (
+        <button
+          type="button"
+          onClick={() => chooseService(bookableServices[0])}
+          className="btn btn-primary btn-lg justify-self-center"
+        >
+          Book your session
+        </button>
+      ) : (
+        <StepCard showHeader={false}>
+          <div className="mx-auto grid max-w-[600px] gap-12">
+            {consult && (
+              <article
+                className={`relative overflow-hidden rounded-[28px] bg-gradient-to-br from-indigo-800 via-indigo-700 to-indigo-900 px-7 py-9 text-center shadow-lg transition sm:px-10 sm:py-11 ${
+                  service?.id === consult.id ? "ring-2 ring-copper-300 ring-offset-2 ring-offset-sand" : ""
+                }`}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/mandala.png"
+                  alt=""
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -right-16 -top-16 w-[260px] select-none opacity-[0.08]"
+                  style={{ filter: "brightness(0) invert(1)" }}
+                />
+                {/* Fine copper inner frame */}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-2.5 rounded-[22px] border border-copper-300/40"
+                />
+                <div className="relative">
+                  <span className="block font-sans text-[14px] font-medium uppercase tracking-[0.28em] text-copper-300">
+                    Medical Intuition
+                  </span>
+                  <h3 className="mt-3 font-serif text-[34px] leading-[1.1] text-white sm:text-[40px]">
+                    Initial Consult
+                  </h3>
+                  <div className="mx-auto mt-4 flex w-[120px] items-center gap-2.5" aria-hidden="true">
+                    <span className="h-px flex-1 bg-copper-300/60" />
+                    <span className="h-[5px] w-[5px] rotate-45 bg-copper-300" />
+                    <span className="h-px flex-1 bg-copper-300/60" />
+                  </div>
+                  <p className="mx-auto mt-5 max-w-[42ch] font-sans text-[18px] leading-[1.65] text-indigo-100">
+                    {consult.blurb}
+                  </p>
+                  <ul className="mt-5 flex flex-wrap justify-center gap-x-5 gap-y-1 font-sans text-[16px] text-indigo-100/90">
+                    <li>{consult.durationMinutes} minutes</li>
+                    <li aria-hidden="true" className="hidden text-copper-300 sm:list-item">·</li>
+                    <li>By phone</li>
+                    <li aria-hidden="true" className="hidden text-copper-300 sm:list-item">·</li>
+                    <li>Money-back guarantee</li>
+                  </ul>
+                  <p className="mt-6 font-serif text-[44px] italic leading-none text-copper-300">
+                    ${consult.price}
+                  </p>
+                  <div className="mt-7 flex flex-col items-center gap-4">
+                    <button
+                      type="button"
+                      onClick={() => chooseService(consult)}
+                      aria-label={`Book the ${consult.name}`}
+                      className="btn btn-lg bg-paper-2 text-indigo-800 shadow-md transition hover:bg-white focus-visible:ring-4 focus-visible:ring-copper-300"
+                    >
+                      Book a consult
+                    </button>
+                    <WhatToExpect className="font-sans text-[16px] text-indigo-100 underline underline-offset-4 transition hover:text-white" />
+                  </div>
                 </div>
-                <p className="mx-auto mt-5 max-w-[42ch] font-sans text-[18px] leading-[1.65] text-indigo-100">
-                  {consult.blurb}
-                </p>
-                <ul className="mt-5 flex flex-wrap justify-center gap-x-5 gap-y-1 font-sans text-[16px] text-indigo-100/90">
-                  <li>{consult.durationMinutes} minutes</li>
-                  <li aria-hidden="true" className="hidden text-copper-300 sm:list-item">·</li>
-                  <li>By phone</li>
-                  <li aria-hidden="true" className="hidden text-copper-300 sm:list-item">·</li>
-                  <li>Money-back guarantee</li>
-                </ul>
-                <p className="mt-6 font-serif text-[44px] italic leading-none text-copper-300">
-                  ${consult.price}
-                </p>
-                <div className="mt-7 flex flex-col items-center gap-4">
-                  <button
-                    type="button"
-                    onClick={() => chooseService(consult)}
-                    aria-label={`Book the ${consult.name}`}
-                    className="btn btn-lg bg-paper-2 text-indigo-800 shadow-md transition hover:bg-white focus-visible:ring-4 focus-visible:ring-copper-300"
-                  >
-                    Book a consult
-                  </button>
-                  <WhatToExpect className="font-sans text-[16px] text-indigo-100 underline underline-offset-4 transition hover:text-white" />
-                </div>
-              </div>
-            </article>
-          )}
+              </article>
+            )}
 
-          {(massages.length > 0 || massagePaused) && (
-            <section>
-              <h3 className="mb-4 text-center font-serif text-[26px] text-ink-900">
-                Massage Therapy
-              </h3>
-              {massagePaused ? (
-                <p className="rounded-lg bg-sand px-5 py-3.5 text-center font-sans text-[17px] leading-[1.6] text-ink-600">
-                  Massages are not currently being scheduled. If you&apos;d like
-                  to be informed when they return,{" "}
-                  <a href="/about#newsletter" className="text-copper-800 underline">
-                    sign up for the newsletter
-                  </a>
-                  .
-                </p>
-              ) : (
-                <div className="mx-auto grid max-w-[520px] gap-3.5">
-                  {massages.map((s) => {
-                    const active = service?.id === s.id;
-                    return (
-                      <button
-                        key={s.id}
-                        type="button"
-                        onClick={() => chooseService(s)}
-                        className={`flex items-baseline justify-between gap-4 rounded-full border px-7 py-4 text-left shadow-sm transition ${
-                          active
-                            ? "border-copper-900 bg-copper-800 shadow-md ring-2 ring-copper-300"
-                            : "border-copper-700 bg-copper-700 hover:bg-copper-800"
-                        }`}
-                      >
-                        <span className="font-serif text-[22px] leading-tight text-white">
-                          {s.name}
-                        </span>
-                        <span className="font-serif text-[22px] italic text-copper-100">
-                          ${s.price}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </section>
-          )}
-        </div>
-      </StepCard>
+            {(massages.length > 0 || massagePaused) && (
+              <section>
+                <h3 className="mb-4 text-center font-serif text-[26px] text-ink-900">
+                  Massage Therapy
+                </h3>
+                {massagePaused ? (
+                  <p className="rounded-lg bg-sand px-5 py-3.5 text-center font-sans text-[17px] leading-[1.6] text-ink-600">
+                    Massages are not currently being scheduled. If you&apos;d like
+                    to be informed when they return,{" "}
+                    <a href="/about#newsletter" className="text-copper-800 underline">
+                      sign up for the newsletter
+                    </a>
+                    .
+                  </p>
+                ) : (
+                  <div className="mx-auto grid max-w-[520px] gap-3.5">
+                    {massages.map((s) => {
+                      const active = service?.id === s.id;
+                      return (
+                        <button
+                          key={s.id}
+                          type="button"
+                          onClick={() => chooseService(s)}
+                          className={`flex items-baseline justify-between gap-4 rounded-full border px-7 py-4 text-left shadow-sm transition ${
+                            active
+                              ? "border-copper-900 bg-copper-800 shadow-md ring-2 ring-copper-300"
+                              : "border-copper-700 bg-copper-700 hover:bg-copper-800"
+                          }`}
+                        >
+                          <span className="font-serif text-[22px] leading-tight text-white">
+                            {s.name}
+                          </span>
+                          <span className="font-serif text-[22px] italic text-copper-100">
+                            ${s.price}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+            )}
+          </div>
+        </StepCard>
+      )}
 
       {/* Steps 2–3 and the confirmation, in a pop-up */}
       {open && service && (
@@ -373,7 +441,7 @@ export function BookingWidget({
               <div className="min-w-0">
                 <p className="font-serif text-[24px] leading-tight text-ink-900">{service.name}</p>
                 <p className="mt-1 font-sans text-[16px] text-ink-400">
-                  {service.durationMinutes} min · ${service.price}
+                  {service.durationMinutes} min · {gift ? "Gift certificate" : `$${service.price}`}
                   {service.category === "phone" ? " · By phone" : ""}
                 </p>
               </div>
@@ -399,6 +467,7 @@ export function BookingWidget({
                   <p className="mt-3 font-sans text-[19px] leading-[1.65] text-ink-500">
                     Your <strong>{confirmation.service}</strong> is confirmed for{" "}
                     <strong>{confirmation.when}</strong>.
+                    {confirmation.gift && " Your gift certificate covers it, so there's nothing to pay."}
                   </p>
                   <p className="mt-2 font-sans text-[18px] text-ink-400">
                     A confirmation is on its way to <strong>{form.email}</strong>.{" "}
@@ -489,9 +558,40 @@ export function BookingWidget({
                             />
                           </label>
 
+                          {!certificate &&
+                            (giftInput === null ? (
+                              <button
+                                type="button"
+                                onClick={() => setGiftInput("")}
+                                className="justify-self-start font-sans text-[17px] text-copper-800 underline underline-offset-4 transition hover:text-copper-900"
+                              >
+                                Have a gift certificate?
+                              </button>
+                            ) : (
+                              <div>
+                                <Field
+                                  label="Gift certificate code"
+                                  autoFocus
+                                  autoComplete="off"
+                                  placeholder="XXXX-XXXX"
+                                  value={giftInput}
+                                  onChange={(v) => void typeGift(v, service.id)}
+                                />
+                                {(gift || giftError) && (
+                                  <p
+                                    role="status"
+                                    className={`mt-1.5 font-sans text-[17px] ${gift ? "text-ink-700" : "text-copper-900"}`}
+                                  >
+                                    {gift ? "✓ Accepted. Your session is covered." : giftError}
+                                  </p>
+                                )}
+                              </div>
+                            ))}
+
                           <div className="mt-2 rounded-lg border border-copper-200 bg-paper-2 p-4 font-sans text-[18px] text-ink-700">
-                            <strong className="text-ink-900">{service.name}</strong> · $
-                            {service.price} · {selectedSlot.label},{" "}
+                            <strong className="text-ink-900">{service.name}</strong> ·{" "}
+                            {gift ? "covered by your gift certificate" : `$${service.price}`} ·{" "}
+                            {selectedSlot.label},{" "}
                             {new Date(selectedSlot.start).toLocaleDateString(undefined, {
                               weekday: "long",
                               month: "long",
@@ -561,6 +661,7 @@ function Field({
   onChange,
   type = "text",
   required = false,
+  autoFocus,
   autoComplete,
   placeholder,
   hint,
@@ -570,6 +671,7 @@ function Field({
   onChange: (v: string) => void;
   type?: string;
   required?: boolean;
+  autoFocus?: boolean;
   autoComplete?: string;
   placeholder?: string;
   hint?: string;
@@ -580,6 +682,7 @@ function Field({
       <input
         type={type}
         required={required}
+        autoFocus={autoFocus}
         autoComplete={autoComplete}
         placeholder={placeholder}
         value={value}

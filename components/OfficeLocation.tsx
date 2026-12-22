@@ -1,8 +1,5 @@
-import { Allura } from "next/font/google";
 import { site } from "@/lib/site";
-
-// Handwritten face for the photographer's autograph on the photo.
-const autograph = Allura({ weight: "400", subsets: ["latin"], display: "swap" });
+import { script } from "./scriptFont";
 
 const PHOTO_CREDIT = {
   name: "Shawn McGrath",
@@ -59,7 +56,7 @@ export function OfficeLocation() {
                 target="_blank"
                 rel="noreferrer"
                 aria-label={`Photo by ${PHOTO_CREDIT.name}`}
-                className={`${autograph.className} inline-block text-[22px] leading-none text-white/90 transition duration-200 [text-shadow:0_1px_2px_rgba(0,0,0,0.45)] hover:-translate-y-[2px] hover:text-white hover:[text-shadow:0_4px_10px_rgba(0,0,0,0.6)] focus-visible:-translate-y-[2px] sm:text-[26px]`}
+                className={`${script.className} inline-block text-[22px] leading-none text-white/90 transition duration-200 [text-shadow:0_1px_2px_rgba(0,0,0,0.45)] hover:-translate-y-[2px] hover:text-white hover:[text-shadow:0_4px_10px_rgba(0,0,0,0.6)] focus-visible:-translate-y-[2px] sm:text-[26px]`}
               >
                 {PHOTO_CREDIT.name}
               </a>

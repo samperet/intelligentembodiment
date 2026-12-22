@@ -5,11 +5,12 @@
 // html, text }.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { site } from "./site";
+import { site, type Service } from "./site";
 
 // Direct (non-redirecting) asset host so email clients render the image.
 // The apex domain 308-redirects, which some clients won't follow for images.
-const MANDALA = "https://www.intelligentembodiment.com/mandala.png";
+const HOST = "https://www.intelligentembodiment.com";
+const MANDALA = `${HOST}/mandala.png`;
 
 // Palette (from the design system)
 const COPPER = "#A66B4E";
@@ -53,6 +54,8 @@ function shell(opts: {
   eyebrow: string;
   heading: string;
   inner: string;
+  /** Its own block above the letter (the gift certificate). */
+  banner?: string;
 }): string {
   const year = new Date().getFullYear();
   return `<!doctype html>
@@ -74,7 +77,7 @@ function shell(opts: {
           <div style="font-family:Georgia,'Times New Roman',serif;font-size:19px;letter-spacing:3px;color:${INDIGO};text-transform:uppercase;">Intelligent&nbsp;Embodiment</div>
           <div style="font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:14px;color:${COPPER};margin-top:5px;">Awake in the Body</div>
         </td></tr>
-
+${opts.banner ? `\n        <tr><td style="padding:0 0 18px;">${opts.banner}</td></tr>\n` : ""}
         <tr><td style="background:${CARD};border:1px solid ${BORDER};border-radius:14px;padding:40px 38px 34px;">
           <div style="font-family:Arial,Helvetica,sans-serif;font-size:11px;letter-spacing:2.5px;text-transform:uppercase;color:${COPPER};text-align:center;">${esc(opts.eyebrow)}</div>
           <h1 style="font-family:Georgia,'Times New Roman',serif;font-weight:normal;font-size:31px;line-height:1.15;color:${INK};text-align:center;margin:10px 0 24px;">${opts.heading}</h1>
@@ -101,13 +104,16 @@ export function bookingClientEmail(o: {
   name: string;
   service: string;
   price: number;
+  /** Code of the gift certificate covering the session, if any. */
+  gift?: string;
   when: string;
   where: string;
 }): Email {
+  const cost = o.gift ? "Gift certificate" : `$${o.price}`;
   const inner = `
     <p style="${P}text-align:center;margin:0 0 24px;">Dear ${esc(firstName(o.name))}, thank you for booking. I look forward to meeting you on the table.</p>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid ${BORDER};border-bottom:1px solid ${BORDER};margin:0 0 22px;">
-      ${detailRow("Session", `${esc(o.service)} &nbsp;&middot;&nbsp; $${o.price}`)}
+      ${detailRow("Session", `${esc(o.service)} &nbsp;&middot;&nbsp; ${cost}`)}
       ${detailRow("When", esc(o.when))}
       ${detailRow("Where", esc(o.where))}
     </table>
@@ -124,7 +130,7 @@ export function bookingClientEmail(o: {
     }),
     text: `Dear ${firstName(o.name)},
 
-Thank you for booking. Your ${o.service} ($${o.price}) is confirmed for ${o.when}. Where: ${o.where}.
+Thank you for booking. Your ${o.service} (${cost}) is confirmed for ${o.when}. Where: ${o.where}.
 
 A calendar invitation is attached. To reschedule, reply to this email or call ${site.phone}.
 
@@ -143,12 +149,15 @@ export function bookingOwnerEmail(o: {
   phone?: string;
   service: string;
   price: number;
+  /** Code of the gift certificate covering the session, if any. */
+  gift?: string;
   when: string;
   notes?: string;
   /** False when the event couldn't be added to the calendar automatically. */
   onCalendar?: boolean;
 }): Email {
   const onCalendar = o.onCalendar !== false;
+  const cost = o.gift ? `Gift certificate ${o.gift}, nothing to collect` : `$${o.price}`;
   const rows = [
     detailRow("Client", esc(o.name)),
     detailRow(
@@ -161,7 +170,8 @@ export function bookingOwnerEmail(o: {
           `<a href="tel:${esc(o.phone.replace(/[^\d+]/g, ""))}" style="color:${INDIGO};">${esc(o.phone)}</a>`,
         )
       : "",
-    detailRow("Session", `${esc(o.service)} &nbsp;&middot;&nbsp; $${o.price}`),
+    detailRow("Session", o.gift ? esc(o.service) : `${esc(o.service)} &nbsp;&middot;&nbsp; ${cost}`),
+    o.gift ? detailRow("Payment", esc(cost)) : "",
     detailRow("When", esc(o.when)),
     o.notes ? detailRow("Notes", esc(o.notes)) : "",
   ].join("");
@@ -183,7 +193,101 @@ export function bookingOwnerEmail(o: {
       heading: "A new session",
       inner,
     }),
-    text: `New booking${onCalendar ? "" : " (NOT on your calendar yet: please add it)"}\n\nClient: ${o.name}\nEmail: ${o.email}${o.phone ? `\nCell: ${o.phone}` : ""}\nSession: ${o.service} ($${o.price})\nWhen: ${o.when}${o.notes ? `\nNotes: ${o.notes}` : ""}`,
+    text: `New booking${onCalendar ? "" : " (NOT on your calendar yet: please add it)"}\n\nClient: ${o.name}\nEmail: ${o.email}${o.phone ? `\nCell: ${o.phone}` : ""}\nSession: ${o.service} (${cost})\nWhen: ${o.when}${o.notes ? `\nNotes: ${o.notes}` : ""}`,
+  };
+}
+
+// ── Gift certificate: to its recipient ───────────────────────────────────────
+// Handwriting without a web font: Snell Roundhand on Apple devices, Gabriola on
+// Windows, the system script on Android.
+const SCRIPT = "font-family:'Snell Roundhand',Gabriola,cursive;";
+const FOIL = "#E0BEA9"; // light copper, on indigo
+const HAIRLINE = "#8E747F"; // the same at half strength
+
+/** The certificate, matching components/GiftCertificate.tsx. */
+function certificate(o: {
+  toName: string;
+  fromName?: string;
+  message?: string;
+  code: string;
+  service: string;
+  length: string;
+}): string {
+  const art = `${HOST}/imagery/gift-email.jpg`;
+  const rule = `<td width="62"><div style="height:1px;line-height:1px;font-size:0;background:${HAIRLINE};">&nbsp;</div></td>`;
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;">
+            <tr><td background="${art}" bgcolor="#322E62" style="background-color:#322E62;background-image:url(${art});background-position:center;background-size:cover;border-radius:22px;padding:11px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;border:1px solid ${HAIRLINE};border-radius:14px;">
+                <tr><td align="center" style="padding:36px 22px 36px;text-align:center;">
+                  <img src="${HOST}/imagery/mandala-white.png" width="64" height="64" alt="" style="display:block;margin:0 auto 20px;">
+                  <div style="font-family:Arial,Helvetica,sans-serif;font-size:13px;letter-spacing:4px;text-transform:uppercase;color:${FOIL};">Gift Certificate</div>
+                  <div style="${SCRIPT}font-size:${o.toName.length > 20 ? 34 : 46}px;line-height:1.25;color:#FFFFFF;margin:12px 0 14px;">${esc(o.toName)}</div>
+                  <table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto;"><tr>${rule}<td style="padding:0 9px;font-size:9px;line-height:9px;color:${FOIL};">&#9670;</td>${rule}</tr></table>
+                  <div style="font-family:Georgia,'Times New Roman',serif;font-size:29px;line-height:1.2;color:#FFFFFF;margin:20px 0 8px;">One ${esc(o.service)}</div>
+                  <div style="font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#E0DEEC;">${o.length} with Mackensie Satya Priya</div>
+                  ${
+                    o.message
+                      ? `<div style="font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:19px;line-height:1.55;color:#F2E3D8;margin:24px auto 0;max-width:420px;text-wrap:balance;">&ldquo;${esc(o.message).replace(/\n/g, "<br>")}&rdquo;</div>`
+                      : ""
+                  }
+                  ${
+                    o.fromName
+                      ? `<div style="margin:${o.message ? 12 : 22}px 0 0;color:#FFFFFF;"><span style="font-family:Arial,Helvetica,sans-serif;font-size:12px;letter-spacing:3px;text-transform:uppercase;color:${FOIL};">From</span>${o.fromName.length > 22 ? "<br>" : "&nbsp;&nbsp;"}<span style="${SCRIPT}font-size:30px;line-height:1.3;">${esc(o.fromName)}</span></div>`
+                      : ""
+                  }
+                  <table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:26px auto 0;border-collapse:separate;"><tr><td style="border:1px solid ${HAIRLINE};border-radius:999px;padding:10px 22px;font-family:Arial,Helvetica,sans-serif;font-size:17px;letter-spacing:3px;color:#FFFFFF;">${o.code}</td></tr></table>
+                </td></tr>
+              </table>
+            </td></tr>
+          </table>`;
+}
+
+export function giftEmail(o: {
+  toName: string;
+  fromName?: string;
+  message?: string;
+  code: string;
+  service: Pick<Service, "name" | "durationMinutes" | "category">;
+}): Email {
+  const url = `${HOST}/gift/${o.code}`;
+  const service = o.service.name;
+  const length = `${o.service.durationMinutes} minutes${o.service.category === "phone" ? " by phone" : ""}`;
+  const from = o.fromName ? ` from ${o.fromName}` : "";
+  const opening = `you have a gift${from}: one ${service}, ${length} with me, whenever you’re ready.`;
+  const how =
+    "Choose a day and time that suits you. Your certificate covers the whole session, so there is nothing to pay.";
+  const inner = `
+    <p style="${P}text-align:center;font-size:17px;margin:0 0 14px;">Dear ${esc(o.toName)}, ${esc(opening)}</p>
+    <p style="${P}text-align:center;font-size:17px;margin:0 0 26px;">${how}</p>
+    <table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto 26px;border-collapse:separate;"><tr><td bgcolor="${COPPER}" style="background:${COPPER};border-radius:999px;"><a href="${url}" style="display:inline-block;padding:17px 34px;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase;color:#FFFFFF;text-decoration:none;">Book your session</a></td></tr></table>
+    <p style="${P}text-align:center;margin:0;">Prefer to arrange it by phone? Call or text <a href="${site.phoneHref}" style="color:${COPPER};white-space:nowrap;">${site.phone}</a>, or simply reply to this email. You can also <a href="${url}" style="color:${COPPER};">view or print your certificate</a>.</p>
+    ${signature()}`;
+  return {
+    subject: o.fromName
+      ? `${o.fromName} sent you a gift: a ${service}`
+      : `A gift for you: a ${service}`,
+    html: shell({
+      preheader: `One ${service} with Mackensie Satya Priya${from ? `, a gift${from}` : ""}.`,
+      eyebrow: "A gift for you",
+      heading: "Your session is waiting",
+      inner,
+      banner: certificate({ ...o, service, length }),
+    }),
+    text: `Dear ${o.toName},
+
+${opening[0].toUpperCase()}${opening.slice(1)}
+${o.message ? `\n"${o.message}"${o.fromName ? `\n${o.fromName}` : ""}\n` : ""}
+Your gift certificate: ${o.code}
+
+${how}
+
+Book your session: ${url}
+
+Prefer to arrange it by phone? Call or text ${site.phone}, or simply reply to this email.
+
+With care,
+Mackensie Satya Priya
+Intelligent Embodiment`,
   };
 }
 

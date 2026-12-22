@@ -279,3 +279,20 @@
     padding-top: env(safe-area-inset-top);
   }
 }
+
+/* Printing a gift certificate: only the certificate, in full color. */
+@media print {
+  body:has([data-gift-page]) {
+    background: #fff;
+  }
+  body:has([data-gift-page]) > header,
+  body:has([data-gift-page]) > footer {
+    display: none;
+  }
+  [data-gift-certificate] {
+    box-shadow: none;
+    break-inside: avoid;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

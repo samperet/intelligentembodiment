@@ -4,9 +4,10 @@ Marketing site and online booking for **Intelligent Embodiment** — the somatic
 bodywork practice of Mackensie Satya Priya Grant in Burlington, VT.
 _"Awake in the Body."_
 
-Clients can book a **60-minute ($120)** or **90-minute ($180)** massage, choose
-an open time, and have the appointment written straight to the practice's
-**Google Calendar** with an invitation emailed to both parties.
+Clients can book a **massage session ($150)** or a **medical intuition initial
+consult by phone ($75)**, choose an open time, and have the appointment written
+straight to the practice's **Google Calendar** with an invitation emailed to
+both parties.
 
 - **Framework:** Next.js 14 (App Router) + TypeScript + Tailwind CSS
 - **Hosting:** Vercel (recommended) — connected to this GitHub repo
@@ -29,7 +30,7 @@ calendar. Add the Google credentials below to make bookings live.
 
 ## How booking works
 
-1. **Client picks a session** (60 or 90 min) on `/book`.
+1. **Client picks a session** on `/book`.
 2. **Picks a date** — only bookable weekdays (default Tue–Sat) are selectable.
 3. `GET /api/availability` generates start times within working hours, removes
    anything that collides with existing calendar events (Google _free/busy_)
@@ -41,6 +42,17 @@ calendar. Add the Google credentials below to make bookings live.
 
 All availability logic and business details live in **`lib/site.ts`** — edit
 prices, hours, buffer, timezone, and bookable weekdays there.
+
+## Gift certificates
+
+Created in **Admin → Gift Certificates**, each good for one session. The
+recipient is emailed their certificate with a link to `/gift/CODE`, where they
+can book the session or print the certificate. The code also works in the
+booking form on `/book`. The admin shows whether each one is unused, booked (by
+whom, and for when), used, or cancelled.
+
+They're stored privately in R2 (`gifts/certificates.json`), so the R2 variables
+are required. Emailing them needs Resend; without it, copy the link instead.
 
 ---
 
@@ -121,6 +133,7 @@ app/
   layout.tsx              Root layout, fonts, nav/footer
   page.tsx                Home (hero, sessions, about, CTA)
   book/page.tsx           Booking page
+  gift/[code]/page.tsx    A recipient's gift certificate
   api/availability/route.ts   GET open slots for a date + session
   api/book/route.ts           POST to create the booking
 components/
@@ -133,4 +146,5 @@ lib/
   google.ts               Google Calendar service-account client
   ics.ts                  .ics invite builder
   email.ts                Optional Resend confirmations
+  gifts.ts                Gift certificates (create, email, redeem)
 ```

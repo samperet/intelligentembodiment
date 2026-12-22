@@ -5,6 +5,7 @@ import { AdminNotifications } from "./AdminNotifications";
 import { AdminContent } from "./AdminContent";
 import { AdminMarketing } from "./AdminMarketing";
 import { AdminSection } from "./AdminSection";
+import { AdminGifts } from "./AdminGifts";
 import { AdminMedia } from "./AdminMedia";
 
 type Subscriber = { name: string; email: string; date: string };
@@ -509,6 +510,14 @@ export function AdminPanel() {
             </div>
           </div>
         )}
+      </AdminSection>
+
+      {/* ── Gift certificates ────────────────────────────────────────────── */}
+      <AdminSection
+        title="Gift Certificates"
+        subtitle="Create and email a session as a gift, and see when it's used."
+      >
+        <AdminGifts />
       </AdminSection>
 
       {/* ── Appointment notifications ────────────────────────────────────── */}

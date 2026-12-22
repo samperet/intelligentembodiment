@@ -7,6 +7,8 @@ import {
 } from "@/lib/google";
 import { isSlotStillOpen } from "@/lib/availability";
 import { getBookingSettings } from "@/lib/r2";
+import { GiftError, redeemGift, releaseGift } from "@/lib/gifts";
+import type { GiftUse } from "@/lib/giftShared";
 import { sendPushToAdmins } from "@/lib/push";
 import { buildICS } from "@/lib/ics";
 import { sendEmail } from "@/lib/email";
@@ -26,7 +28,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   }
 
-  const { serviceId, start, name, email, phone, notes } = payload ?? {};
+  const { serviceId, start, name, email, phone, notes, gift: giftCode } = payload ?? {};
   // Campaign attribution (utm tags captured on the client). Optional.
   const source =
     typeof payload?.source === "string" && payload.source.trim()
@@ -101,35 +103,53 @@ export async function POST(request: Request) {
     service.category === "phone"
       ? `${service.name}, ${name.trim()} · ${cell}`
       : `${service.name}, ${name.trim()}`;
-  const descriptionLines = [
-    `Booking via ${site.url}`,
-    `Session: ${service.name} ($${service.price})`,
-    `Client: ${name.trim()}`,
-    `Email: ${email}`,
-    `Cell: ${cell}`,
-    notes ? `Notes: ${notes}` : null,
-    source ? `Source: ${source}` : null,
-    `Policy: ${site.cancellationPolicy}`,
-  ].filter(Boolean);
-  const description = descriptionLines.join("\n");
+  // A gift certificate covers the session instead of the price.
+  const giftUse: GiftUse | null = giftCode
+    ? {
+        at: new Date().toISOString(),
+        online: true,
+        name: name.trim(),
+        email,
+        phone: cell,
+        start: startDate.toISOString(),
+      }
+    : null;
 
   // ── Book it ─────────────────────────────────────────────────────────────
   try {
     let eventLink: string | null = null;
     let onCalendar = false;
 
+    // Guard against a double-book between availability load and submit.
+    if (isGoogleConfigured() && !(await isSlotStillOpen(startDate, service))) {
+      return NextResponse.json(
+        {
+          error:
+            "Sorry, that time was just taken. Please choose another slot.",
+        },
+        { status: 409 },
+      );
+    }
+
+    // Mark the certificate used before booking, so it can only be used once.
+    const gift = giftUse
+      ? (await redeemGift(giftCode, service.id, giftUse)).code
+      : undefined;
+
+    const description = [
+      `Booking via ${site.url}`,
+      `Session: ${service.name} (${gift ? `covered by gift certificate ${gift}` : `$${service.price}`})`,
+      `Client: ${name.trim()}`,
+      `Email: ${email}`,
+      `Cell: ${cell}`,
+      notes ? `Notes: ${notes}` : null,
+      source ? `Source: ${source}` : null,
+      `Policy: ${site.cancellationPolicy}`,
+    ]
+      .filter(Boolean)
+      .join("\n");
+
     if (isGoogleConfigured()) {
-      // Guard against a double-book between availability load and submit.
-      const open = await isSlotStillOpen(startDate, service);
-      if (!open) {
-        return NextResponse.json(
-          {
-            error:
-              "Sorry, that time was just taken. Please choose another slot.",
-          },
-          { status: 409 },
-        );
-      }
       try {
         const created = await createCalendarEvent({
           summary,
@@ -171,6 +191,7 @@ export async function POST(request: Request) {
       name: name.trim(),
       service: service.name,
       price: service.price,
+      gift,
       when: whenLabel,
       where: serviceLocation(service),
     });
@@ -191,6 +212,7 @@ export async function POST(request: Request) {
       onCalendar,
       service: service.name,
       price: service.price,
+      gift,
       when: whenLabel,
       notes: source ? `${notes ? `${notes}\n` : ""}Source: ${source}` : notes,
     });
@@ -209,7 +231,7 @@ export async function POST(request: Request) {
         title: onCalendar
           ? `New booking · ${service.name}`
           : `New booking (add to your calendar) · ${service.name}`,
-        body: `${name.trim()} — ${whenLabel}${source ? ` (via ${source})` : ""}`,
+        body: `${name.trim()} — ${whenLabel}${gift ? " (gift certificate)" : ""}${source ? ` (via ${source})` : ""}`,
         url: "/admin",
         tag: `booking-${startDate.getTime()}`,
       });
@@ -221,7 +243,8 @@ export async function POST(request: Request) {
       ok: true,
       when: whenLabel,
       service: service.name,
-      price: service.price,
+      price: gift ? 0 : service.price,
+      gift,
       calendarConnected: isGoogleConfigured(),
       calendarAdded: onCalendar,
       // The booked client's own copy of where to go (never shown publicly).
@@ -229,7 +252,13 @@ export async function POST(request: Request) {
       eventLink,
     });
   } catch (err) {
+    // The certificate can't cover this session (wrong code, already used, …).
+    if (err instanceof GiftError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
     console.error("booking error", err);
+    // The booking fell through, so the certificate is still good.
+    if (giftUse) await releaseGift(giftCode, giftUse).catch(() => {});
     return NextResponse.json(
       {
         error:

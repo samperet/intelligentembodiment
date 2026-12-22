@@ -19,6 +19,7 @@ const TESTIMONIALS_KEY = "testimonials/submissions.json";
 const PUSH_KEY = "push/subscriptions.json";
 const CONTENT_RECIPES_KEY = "content/recipes.json";
 const CONTENT_WRITINGS_KEY = "content/writings.json";
+const GIFTS_KEY = "gifts/certificates.json";
 
 export type Subscriber = { name: string; email: string; date: string };
 
@@ -279,6 +280,18 @@ export async function listCustomWritings<T>(): Promise<T[]> {
 }
 export async function saveCustomWritings<T>(items: T[]): Promise<void> {
   await putJson(CONTENT_WRITINGS_KEY, items);
+}
+
+// ── Gift certificates ─────────────────────────────────────────────────────────
+// These are worth money, so a list that can't be read is an error rather than
+// "empty": an empty list would be written back over the real one.
+export async function getGifts<T>(): Promise<T[]> {
+  if (!isR2Configured()) return [];
+  const raw = await getObject(GIFTS_KEY);
+  return raw ? (JSON.parse(new TextDecoder().decode(raw)) as T[]) : [];
+}
+export async function saveGifts<T>(items: T[]): Promise<void> {
+  await putJson(GIFTS_KEY, items);
 }
 
 // ── Binary objects (media library audio) ──────────────────────────────────────
