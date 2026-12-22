@@ -45,11 +45,12 @@ prices, hours, buffer, timezone, and bookable weekdays there.
 
 ## Gift certificates
 
-Created in **Admin → Gift Certificates**, each good for one session, with an
-optional personal note. The recipient is emailed their certificate with a link
-to `/gift/CODE`, where they can book the session or print the certificate. The
-coupon code on it also works in the booking form on `/book`. The admin shows
-whether each one is unused, booked (by whom, and for when), used, or cancelled.
+Created in **Admin → Gift Certificates**, each good for one session. The
+recipient is emailed their certificate with a link to `/gift/CODE`, where they
+can book the session or print the certificate. An optional personal note goes in
+the email only: the link and the printout leave it out. The coupon code also
+works in the booking form on `/book`. The admin shows whether each certificate
+is unused, booked (by whom, and for when), used, or cancelled.
 
 They're stored privately in R2 (`gifts/certificates.json`), so the R2 variables
 are required. Emailing them needs Resend; without it, copy the link instead.

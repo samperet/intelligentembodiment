@@ -1,7 +1,7 @@
 import { site, type Service } from "@/lib/site";
 import { script } from "./scriptFont";
 
-/** The certificate itself: on the recipient's page, in print, and as the admin preview. */
+/** The certificate: on the recipient's page, in print, and in the admin's preview of the email. */
 export function GiftCertificate({
   service,
   toName,
@@ -9,19 +9,29 @@ export function GiftCertificate({
   message,
   code,
   stamp,
+  inEmail = false,
   titleAs: Title = "h2",
 }: {
   service: Pick<Service, "name" | "category">;
   toName: string;
   fromName?: string;
+  /** The giver's note. It goes in the email only, never on the recipient's page. */
   message?: string;
   code: string;
   /** Stamped on it once it's spoken for, e.g. "Booked". */
   stamp?: string;
+  /** As the email shows it: no web address to type in, since it has a button. */
+  inEmail?: boolean;
   /** "h1" where the certificate is what the page is about. */
   titleAs?: "h1" | "h2";
 }) {
-  const label = "font-sans text-[16px] font-normal leading-[1.4] text-copper-300 sm:text-[17px]";
+  // The indents balance the space that letter-spacing leaves after the last letter.
+  const coupon = (
+    <div className="inline-block rounded-full border border-copper-300/60 px-8 pb-[9px] pt-[13px] text-center font-sans leading-[1.4] sm:px-10">
+      <p className="indent-[0.12em] text-[16px] tracking-[0.12em] text-copper-300 sm:text-[17px]">Coupon Code</p>
+      <p className="indent-[0.2em] text-[20px] font-medium tracking-[0.2em] text-white">{code}</p>
+    </div>
+  );
   return (
     <article
       data-gift-certificate
@@ -89,7 +99,7 @@ export function GiftCertificate({
             )}
             {fromName && (
               <p className="mt-3 flex flex-wrap items-baseline justify-center gap-x-3 text-white">
-                <span className={label}>From</span>
+                <span className="font-sans text-[16px] text-copper-300 sm:text-[17px]">From</span>
                 <span className={`${script.className} break-words text-[38px] leading-[1.15] sm:text-[44px]`}>
                   {fromName}
                 </span>
@@ -99,25 +109,21 @@ export function GiftCertificate({
         )}
 
         {stamp ? (
-          <div className="mt-9 flex flex-wrap items-center justify-center gap-x-8 gap-y-5 font-sans font-medium">
-            <span className="-rotate-6 rounded-md border-2 border-copper-300 px-4 py-1.5 text-[18px] uppercase tracking-[0.2em] text-copper-300 sm:text-[20px]">
+          <div className="mt-9 flex flex-wrap items-center justify-center gap-x-8 gap-y-6">
+            <span className="-rotate-6 rounded-md border-2 border-copper-300 px-4 py-1.5 font-sans text-[18px] font-medium uppercase tracking-[0.2em] text-copper-300 sm:text-[20px]">
               {stamp}
             </span>
-            <div>
-              <p className={label}>Coupon Code</p>
-              <p className="mt-0.5 text-[18px] tracking-[0.2em] text-indigo-100">{code}</p>
-            </div>
+            {coupon}
           </div>
         ) : (
           <div className="mt-9">
-            <p className={`mb-2 ${label}`}>Coupon Code</p>
-            <span className="inline-block rounded-full border border-copper-300/60 px-6 py-2.5 font-sans text-[19px] font-medium tracking-[0.2em] text-white">
-              {code}
-            </span>
+            {coupon}
             {/* For paper and screenshots; on a phone the page itself is the way to book. */}
-            <p className="mt-3 hidden font-sans text-[15px] leading-[1.6] text-indigo-100/90 sm:block">
-              Book at {new URL(site.url).host}/gift/{code} &nbsp;·&nbsp; {site.phone}
-            </p>
+            {!inEmail && (
+              <p className="mt-3 hidden font-sans text-[15px] leading-[1.6] text-indigo-100/90 sm:block">
+                Book at {new URL(site.url).host}/gift/{code} &nbsp;·&nbsp; {site.phone}
+              </p>
+            )}
           </div>
         )}
       </div>

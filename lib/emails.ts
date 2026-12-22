@@ -206,7 +206,7 @@ const HAIRLINE = "#8E747F"; // the same at half strength
 // For what the giver types: a long web address wraps instead of stretching the email.
 const WRAP = "overflow-wrap:anywhere;word-break:break-word;";
 
-/** The certificate, matching components/GiftCertificate.tsx. */
+/** The certificate, matching components/GiftCertificate.tsx, plus the giver's note. */
 function certificate(o: {
   toName: string;
   fromName?: string;
@@ -237,8 +237,10 @@ function certificate(o: {
                       ? `<div style="margin:${o.message ? 12 : 22}px 0 0;color:#FFFFFF;"><span style="font-family:Arial,Helvetica,sans-serif;font-size:15px;color:${FOIL};">From</span>${o.fromName.length > 22 ? "<br>" : "&nbsp;&nbsp;"}<span style="${SCRIPT}${WRAP}font-size:30px;line-height:1.3;">${esc(o.fromName)}</span></div>`
                       : ""
                   }
-                  <div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.4;color:${FOIL};margin:26px 0 8px;">Coupon Code</div>
-                  <table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto;border-collapse:separate;"><tr><td style="border:1px solid ${HAIRLINE};border-radius:999px;padding:10px 22px;font-family:Arial,Helvetica,sans-serif;font-size:17px;letter-spacing:3px;color:#FFFFFF;">${o.code}</td></tr></table>
+                  <table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:28px auto 0;border-collapse:separate;"><tr><td align="center" style="border:1px solid ${HAIRLINE};border-radius:999px;padding:13px 34px 9px;text-align:center;font-family:Arial,Helvetica,sans-serif;line-height:1.4;">
+                    <div style="font-size:15px;letter-spacing:2px;padding-left:2px;color:${FOIL};">Coupon Code</div>
+                    <div style="font-size:18px;letter-spacing:3px;padding-left:3px;color:#FFFFFF;">${o.code}</div>
+                  </td></tr></table>
                 </td></tr>
               </table>
             </td></tr>

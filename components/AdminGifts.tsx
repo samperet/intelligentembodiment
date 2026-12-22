@@ -241,15 +241,16 @@ export function AdminGifts() {
             <span className="field-label">Personal note (optional)</span>
             <textarea rows={3} maxLength={GIFT_MESSAGE_MAX} {...field("message")} />
             <span className="mt-1.5 block font-sans text-[15px] text-ink-500">
-              Appears on the certificate and in the email.
+              Appears in the email only, not on the certificate link.
               {form.message.length > GIFT_MESSAGE_MAX - 60 &&
                 ` ${GIFT_MESSAGE_MAX - form.message.length} characters left.`}
             </span>
           </label>
 
           <div className="-mx-3 sm:mx-0">
-            <span className="field-label ml-3 sm:ml-0">Preview</span>
+            <span className="field-label ml-3 sm:ml-0">Preview of the email</span>
             <GiftCertificate
+              inEmail
               service={getService(form.serviceId)!}
               toName={form.toName.trim() || "Their name"}
               fromName={form.fromName.trim()}

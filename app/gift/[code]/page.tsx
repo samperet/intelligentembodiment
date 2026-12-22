@@ -65,11 +65,11 @@ export default async function GiftPage({ params }: { params: { code: string } })
           </h1>
         )}
 
+        {/* The giver's note is left out on purpose: it belongs to the email. */}
         <GiftCertificate
           service={service}
           toName={gift.toName}
           fromName={gift.fromName}
-          message={gift.message}
           code={gift.code}
           stamp={stage === "ready" ? undefined : stage}
           titleAs={stage === "ready" ? "h1" : "h2"}
