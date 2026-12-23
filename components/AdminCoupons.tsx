@@ -135,7 +135,7 @@ export function AdminCoupons() {
             .map((c) => (
               <Item
                 key={c.code}
-                title={<span className="lining-nums tracking-[0.06em]">{c.code}</span>}
+                title={<span className="tracking-[0.06em]">{c.code}</span>}
                 status={STAGES[stage].label}
                 tone={STAGES[stage].tone}
               >
@@ -231,7 +231,7 @@ function CouponForm({
       onSubmit={onSubmit}
       className="space-y-6 rounded-lg border border-[color:var(--border)] bg-paper-2 p-5 sm:p-6"
     >
-      <h3 className="font-serif text-[21px] text-ink-900">{editing ? `Edit ${editing}` : "New coupon"}</h3>
+      <h3 className="font-serif text-[21px] lining-nums text-ink-900">{editing ? `Edit ${editing}` : "New coupon"}</h3>
 
       {!editing && (
         <label className="block">

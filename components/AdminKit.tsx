@@ -101,7 +101,7 @@ export function Item({
   return (
     <li className="rounded-lg border border-[color:var(--border)] bg-white px-4 py-4 sm:px-5">
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-        <span className="min-w-0 break-words font-serif text-[21px] leading-tight text-ink-900">
+        <span className="min-w-0 break-words font-serif text-[21px] lining-nums leading-tight text-ink-900">
           {title}
         </span>
         <span
