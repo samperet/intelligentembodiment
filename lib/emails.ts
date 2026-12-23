@@ -39,8 +39,8 @@ function firstName(name: string): string {
 
 function detailRow(label: string, value: string): string {
   return `<tr>
-    <td style="padding:9px 0;font-family:Arial,Helvetica,sans-serif;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:${COPPER};width:110px;vertical-align:top;">${label}</td>
-    <td style="padding:9px 0;font-family:Georgia,'Times New Roman',serif;font-size:16px;line-height:1.5;color:${INK};vertical-align:top;">${value}</td>
+    <td style="padding:9px 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:24px;letter-spacing:1px;text-transform:uppercase;color:${COPPER};width:122px;white-space:nowrap;vertical-align:top;">${label}</td>
+    <td style="padding:9px 0;font-family:Georgia,'Times New Roman',serif;font-size:16px;line-height:1.5;color:${INK};word-break:break-word;vertical-align:top;">${value}</td>
   </tr>`;
 }
 
@@ -83,13 +83,12 @@ ${opts.banner ? `\n        <tr><td style="padding:0 0 18px;">${opts.banner}</td>
           ${opts.inner}
         </td></tr>
 
-        <tr><td align="center" style="padding:26px 20px 6px;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.8;color:${INK_SOFT};">
+        <tr><td align="center" style="padding:26px 20px 6px;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.8;color:${INK_SOFT};">
           <a href="${site.phoneHref}" style="color:${INK_SOFT};text-decoration:none;">${site.phone}</a>
-          &nbsp;&nbsp;&middot;&nbsp;&nbsp;
-          <a href="mailto:${site.email}" style="color:${INK_SOFT};text-decoration:none;">${site.email}</a>
+          <br><a href="mailto:${site.email}" style="color:${INK_SOFT};text-decoration:none;">${site.email}</a>
           <br>${esc(site.town)}
         </td></tr>
-        <tr><td align="center" style="padding:2px 20px 0;font-family:Arial,Helvetica,sans-serif;font-size:11px;color:${MUTED};">© ${year} Intelligent Embodiment</td></tr>
+        <tr><td align="center" style="padding:2px 20px 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:${MUTED};">© ${year} Intelligent Embodiment</td></tr>
 
       </table>
     </td></tr>
@@ -120,8 +119,8 @@ export function bookingClientEmail(o: {
       ${detailRow("When", esc(o.when))}
       ${detailRow("Where", esc(o.where))}
     </table>
-    <p style="${P}text-align:center;font-size:13px;margin:0 0 14px;">A calendar invitation is attached. Need to change your time? Simply reply to this email or call ${site.phone}.</p>
-    <p style="${P}text-align:center;font-size:13px;margin:0;color:#8a8494;">${esc(policy)}</p>
+    <p style="${P}text-align:center;margin:0 0 14px;">A calendar invitation is attached. Need to change your time? Simply reply to this email or call ${site.phone}.</p>
+    <p style="${P}text-align:center;margin:0;">${esc(policy)}</p>
     ${signature()}`;
   return {
     subject: `Confirmed: ${o.service} on ${o.when}`,
@@ -182,7 +181,7 @@ export function bookingOwnerEmail(o: {
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid ${BORDER};border-bottom:1px solid ${BORDER};">
       ${rows}
     </table>
-    <p style="${P}text-align:center;font-size:13px;margin:22px 0 0;">${
+    <p style="${P}text-align:center;margin:22px 0 0;">${
       onCalendar
         ? "The event has been added to your calendar."
         : "<strong>This booking could not be added to your calendar automatically. Please add it now</strong> (the attached invite will do it)."
