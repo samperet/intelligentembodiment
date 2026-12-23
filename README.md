@@ -1,17 +1,19 @@
 # Intelligent Embodiment
 
 Marketing site and online booking for **Intelligent Embodiment** — the somatic
-bodywork practice of Mackensie Satya Priya Grant in Burlington, VT.
+bodywork practice of Mackensie Satya Priya Grant in Shelburne, VT.
 _"Awake in the Body."_
 
-Clients can book a **massage session ($150)** or a **medical intuition initial
-consult by phone ($75)**, choose an open time, and have the appointment written
-straight to the practice's **Google Calendar** with an invitation emailed to
-both parties.
+Clients can book a **massage session ($150, paid for as they book)** or a
+**medical intuition initial consult by phone ($75, paid for afterwards)**, choose
+an open time, and have the appointment written straight to the practice's
+**Google Calendar** with an invitation emailed to both parties.
 
 - **Framework:** Next.js 14 (App Router) + TypeScript + Tailwind CSS
 - **Hosting:** Vercel (recommended) — connected to this GitHub repo
 - **Calendar:** Google Calendar API via a service account
+- **Payments:** Stripe
+- **Storage:** Cloudflare R2, for everything managed from `/admin`
 - **Assets:** self-contained (SVG mandala); optionally served from Cloudflare R2
 
 ---
@@ -25,23 +27,72 @@ npm run dev                  # http://localhost:3000
 ```
 
 The site works with **no configuration** in "demo mode": every working-hour
-slot shows as open and bookings return success without touching a real
-calendar. Add the Google credentials below to make bookings live.
+slot shows as open, and booking a consult returns success without touching a
+real calendar. Add the Google credentials below to make bookings live. Massages
+can only be booked once payments are set up (see below).
 
 ## How booking works
 
 1. **Client picks a session** on `/book`.
 2. **Picks a date** — only bookable weekdays (default Tue–Sat) are selectable.
 3. `GET /api/availability` generates start times within working hours, removes
-   anything that collides with existing calendar events (Google _free/busy_)
-   plus a buffer, and respects a minimum lead time.
+   anything that collides with existing calendar events (Google _free/busy_) or
+   with sessions booked here, plus a buffer, and respects a minimum lead time.
 4. **Client picks a time and enters details**, then `POST /api/book`:
    - re-checks the slot is still open (double-booking guard),
+   - for a massage, holds the time for half an hour and sends the client to
+     Stripe's page to pay. It's booked once they have, at `/book/confirmed`,
    - creates the calendar event and invites the client,
    - optionally emails a confirmation with an `.ics` attachment.
 
 All availability logic and business details live in **`lib/site.ts`** — edit
-prices, hours, buffer, timezone, and bookable weekdays there.
+prices, hours, buffer, timezone, bookable weekdays, and which sessions are paid
+for in advance (`prepaid`) there.
+
+Sessions booked on the website are kept privately in R2
+(`booking/bookings.json`), and **Admin → Bookings** lists the ones ahead. Once a
+session is on Google's calendar, the calendar decides: move or delete it there,
+and its old time opens up again. One that isn't can be cancelled in the admin.
+
+## Payments (Stripe)
+
+Massages are paid for when they're booked, and gift certificates when they're
+bought, on Stripe's own page. Without a key, massages can't be booked online and
+nothing is for sale. Consults don't need one.
+
+- **Set up:** copy the secret key (`sk_live_…`) from
+  [Stripe](https://dashboard.stripe.com/apikeys) into Vercel as `STRIPE_API`,
+  then redeploy. It also needs Resend and R2. **Admin → Bookings** and **Admin →
+  Gift Certificates** say so when people can't pay, and what Stripe objected to.
+- **Webhook:** none to add by hand. The live site registers
+  `/api/stripe/webhook` with Stripe itself, so nothing is lost when someone
+  closes the page after paying.
+- **Refunds:** refund the payment in Stripe. That also cancels the session, or
+  the certificate if it hasn't been used, and gives back the coupon. Cancelling
+  in the admin doesn't refund anything.
+- **Trying it out:** with a test key (`sk_test_…`) only a signed-in admin can
+  pay, and only Stripe's test cards work.
+
+## Coupon codes
+
+Created in **Admin → Coupon Codes**. Each takes a percentage or an amount off
+massages, consults, gift certificates, or any of these. It works once, up to a
+number of times, or without limit, and between two dates if you choose them. The
+day someone books or buys is what counts, in Eastern time.
+
+People type the code into the booking form or the gift certificate page. A link
+can fill it in for them: `/book?coupon=CODE` or `/gift?coupon=CODE`. When a
+coupon covers the whole price there's nothing to pay, so Stripe is skipped. The
+admin shows who used each one. They're kept in R2 (`coupons/coupons.json`).
+
+## Website banner
+
+A message at the top of the website, set up in **Admin → Website Banner**. It
+shows between two dates, once or every week, month or year, and can have a
+button. If the message mentions a coupon code, the button fills it in. When two
+banners are due, the newer one shows. `/consult`, `/share`, `/media` and
+`/admin` go without. They're kept in R2 (`banners/banners.json`), and a change
+takes up to a minute to show.
 
 ## Gift certificates
 
@@ -55,25 +106,13 @@ is unused, booked (by whom, and for when), used, or cancelled.
 They're stored privately in R2 (`gifts/certificates.json`), so the R2 variables
 are required. Emailing them needs Resend; without it, copy the link instead.
 
-### Selling them online (Stripe)
+### Selling them online
 
-With `STRIPE_API` set, anyone can buy one at `/gift`: they fill in the
-details, pay on Stripe's own page, and the certificate is emailed right away.
-The buyer gets a confirmation, Mackensie gets a notice, and the admin shows who
-bought it with a link to the payment. The home page and footer link to `/gift`
-while it's on sale.
+With payments set up, anyone can buy one at `/gift`: they fill in the details,
+pay, and the certificate is emailed right away. The buyer gets a confirmation,
+Mackensie gets a notice, and the admin shows who bought it with a link to the
+payment. The home page and footer link to `/gift` while it's on sale.
 
-- **Set up:** copy the secret key (`sk_live_…`) from
-  [Stripe](https://dashboard.stripe.com/apikeys) into Vercel as
-  `STRIPE_API`, then redeploy. **Admin → Gift Certificates** then says
-  whether sales are on, or what Stripe objected to.
-- **Webhook:** none to add by hand. The live site registers
-  `/api/stripe/webhook` with Stripe itself, so a certificate is still sent if
-  the buyer closes the page after paying.
-- **Refunds:** refund the payment in Stripe, and an unused certificate is
-  cancelled. Cancelling in the admin doesn't refund anything.
-- **Trying it out:** with a test key (`sk_test_…`) only a signed-in admin can
-  open the shop, and only Stripe's test cards work.
 - **What's for sale:** the sessions open for booking, at the prices in
   `lib/site.ts`. Pausing a session's bookings pauses its certificates too.
 - Bought certificates carry their issue date and "No expiration date", which
@@ -163,15 +202,21 @@ app/
   layout.tsx              Root layout, fonts, nav/footer
   page.tsx                Home (hero, sessions, about, CTA)
   book/page.tsx           Booking page
+  book/confirmed/page.tsx Where Stripe sends clients after paying for a session
   gift/page.tsx           Buy a gift certificate
   gift/thank-you/page.tsx Where Stripe sends the buyer after paying
   gift/[code]/page.tsx    A recipient's gift certificate
   api/availability/route.ts   GET open slots for a date + session
-  api/book/route.ts           POST to create the booking
+  api/book/route.ts           POST to create the booking, or start paying for it
+  api/coupon/route.ts         GET what a coupon or gift certificate takes off
+  api/banner/route.ts         GET the banner to show today
   api/gift/checkout/route.ts  POST to start paying for a gift certificate
   api/stripe/webhook/route.ts Stripe's payment and refund notices
 components/
   BookingWidget.tsx       Client booking flow (session → date/time → details)
+  GiftShop.tsx            Buying a gift certificate
+  SiteBanner.tsx          The banner at the top of the site
+  Admin*.tsx              The sections of /admin (shared parts in AdminKit.tsx)
   Nav.tsx, Footer.tsx, Mandala.tsx
 lib/
   site.ts                 Business details, services, hours  ← edit here
@@ -180,6 +225,14 @@ lib/
   google.ts               Google Calendar service-account client
   ics.ts                  .ics invite builder
   email.ts                Optional Resend confirmations
+  emails.ts               What the emails say
+  bookingDesk.ts          Taking a booking, from the form to the confirmation
+  bookings.ts             The sessions booked here, and times held for payment
+  payments.ts             Whether people can pay online
+  stripe.ts               Payment pages, refunds and Stripe's notices
+  coupons.ts              Coupon codes
+  banners.ts              Banners
   gifts.ts                Gift certificates (create, email, redeem)
-  giftShop.ts             Selling them through Stripe
+  giftShop.ts             Selling them
+  r2.ts                   Storage
 ```

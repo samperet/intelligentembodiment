@@ -38,18 +38,17 @@ function getClient(): calendar_v3.Calendar {
 }
 
 /**
- * Busy intervals on the practice calendar between two instants.
- * Resilient by design: if the Google credentials are missing OR the Calendar
- * call fails (bad key, calendar not shared, API disabled, transient outage),
- * this returns [] so the booking page still shows open times instead of
- * breaking. The failure is logged, and createCalendarEvent will surface the
- * real problem at booking time.
+ * Busy intervals on the practice calendar between two instants, or null if it
+ * can't be read: the Google credentials are missing, or the call fails (bad
+ * key, calendar not shared, API disabled, transient outage). That doesn't break
+ * the booking page. The failure is logged, and createCalendarEvent will surface
+ * the real problem at booking time.
  */
 export async function getBusyIntervals(
   timeMin: Date,
   timeMax: Date,
-): Promise<BusyInterval[]> {
-  if (!isGoogleConfigured()) return [];
+): Promise<BusyInterval[] | null> {
+  if (!isGoogleConfigured()) return null;
   try {
     const calendar = getClient();
     const res = await calendar.freebusy.query({
@@ -64,19 +63,21 @@ export async function getBusyIntervals(
     if (cal?.errors?.length) {
       // e.g. calendar not shared with the service account ("notFound").
       console.error("Google Calendar freebusy errors:", cal.errors);
-      return [];
+      return null;
     }
     const busy = cal?.busy ?? [];
     return busy
       .filter((b) => b.start && b.end)
       .map((b) => ({ start: new Date(b.start!), end: new Date(b.end!) }));
   } catch (err) {
-    console.error("Google Calendar freebusy failed; serving open slots:", err);
-    return [];
+    console.error("Google Calendar freebusy failed; going by our own bookings:", err);
+    return null;
   }
 }
 
 export type CreateBookingInput = {
+  /** Google's id for the event, so that adding it twice still makes one. */
+  id: string;
   summary: string;
   description: string;
   start: Date;
@@ -84,13 +85,6 @@ export type CreateBookingInput = {
   attendeeName: string;
   attendeeEmail: string;
   location?: string;
-};
-
-export type CreatedEvent = {
-  id: string;
-  htmlLink: string | null;
-  /** Whether Google also emailed the client an invitation. */
-  invited: boolean;
 };
 
 /**
@@ -112,11 +106,10 @@ function isInviteRefusal(err: unknown): boolean {
  * too; if Google won't allow that, creates the event without the invitation
  * (the client still gets the site's own confirmation email).
  */
-export async function createCalendarEvent(
-  input: CreateBookingInput,
-): Promise<CreatedEvent> {
+export async function createCalendarEvent(input: CreateBookingInput): Promise<void> {
   const calendar = getClient();
   const requestBody: calendar_v3.Schema$Event = {
+    id: input.id,
     summary: input.summary,
     description: input.description,
     location: input.location,
@@ -131,7 +124,7 @@ export async function createCalendarEvent(
     },
   };
   try {
-    const res = await calendar.events.insert({
+    await calendar.events.insert({
       calendarId: getCalendarId(),
       sendUpdates: "all",
       requestBody: {
@@ -139,15 +132,14 @@ export async function createCalendarEvent(
         attendees: [{ email: input.attendeeEmail, displayName: input.attendeeName }],
       },
     });
-    return { id: res.data.id!, htmlLink: res.data.htmlLink ?? null, invited: true };
   } catch (err) {
+    if ((err as { code?: number })?.code === 409) return; // it's there already
     if (!isInviteRefusal(err)) throw err;
-    const res = await calendar.events.insert({
+    await calendar.events.insert({
       calendarId: getCalendarId(),
       sendUpdates: "none",
       requestBody,
     });
-    return { id: res.data.id!, htmlLink: res.data.htmlLink ?? null, invited: false };
   }
 }
 

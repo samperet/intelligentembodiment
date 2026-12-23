@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BookingWidget } from "@/components/BookingWidget";
 import { GiftCertificate } from "@/components/GiftCertificate";
-import { GiftNotice } from "@/components/GiftNotice";
+import { Notice, PhoneLink } from "@/components/Notice";
 import { PrintButton } from "@/components/PrintButton";
 import { giftIssued, giftStage } from "@/lib/giftShared";
 import { findGift } from "@/lib/gifts";
@@ -36,17 +36,11 @@ export default async function GiftPage({ params }: { params: { code: string } })
   if (!gift || !service) notFound();
 
   const stage = giftStage(gift);
-  const phone = (
-    <a href={site.phoneHref} className="whitespace-nowrap underline underline-offset-4">
-      {site.phone}
-    </a>
-  );
-
   if (stage === "cancelled") {
     return (
-      <GiftNotice title="This gift certificate is no longer active">
-        <p>Please call or text {phone} with any questions.</p>
-      </GiftNotice>
+      <Notice title="This gift certificate is no longer active">
+        <p>Please call or text <PhoneLink /> with any questions.</p>
+      </Notice>
     );
   }
 
@@ -92,7 +86,7 @@ export default async function GiftPage({ params }: { params: { code: string } })
                 the whole session, so there’s nothing to pay.
               </p>
               <p className="mx-auto mt-3 max-w-[46ch]">
-                Prefer to arrange it by phone? Call or text {phone}.
+                Prefer to arrange it by phone? Call or text <PhoneLink />.
               </p>
 
               <div className="mt-12 border-t border-[color:var(--border)] pt-10">
@@ -117,7 +111,7 @@ export default async function GiftPage({ params }: { params: { code: string } })
               {stage === "booked"
                 ? "The day and time are in your confirmation email. To change them, or for anything else, call or text "
                 : "For any questions, call or text "}
-              {phone}.
+              <PhoneLink />.
             </p>
           )}
         </div>

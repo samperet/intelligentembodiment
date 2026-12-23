@@ -1,18 +1,15 @@
 "use client";
 
-import { GiftNotice } from "@/components/GiftNotice";
-import { site } from "@/lib/site";
+import { Notice, PhoneLink } from "@/components/Notice";
 
 export default function GiftThankYouError() {
   return (
-    <GiftNotice title="One moment more">
+    <Notice title="One moment more">
       <p>
         We couldn’t show your certificate just now. If your payment went
         through, it’s safe, and the certificate will arrive by email. Please try
         again in a moment, or call or text{" "}
-        <a href={site.phoneHref} className="whitespace-nowrap underline underline-offset-4">
-          {site.phone}
-        </a>
+        <PhoneLink />
         .
       </p>
       <button
@@ -22,6 +19,6 @@ export default function GiftThankYouError() {
       >
         Try again
       </button>
-    </GiftNotice>
+    </Notice>
   );
 }

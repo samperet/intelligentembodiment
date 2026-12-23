@@ -10,12 +10,26 @@ import {
   site,
   type Service,
 } from "@/lib/site";
+import { cancellationPolicy, costLabel, type Cost } from "@/lib/bookingShared";
+import { browserId } from "@/lib/browserId";
+import { dollars } from "@/lib/money";
+import { normalizeCell } from "@/lib/phone";
+import { BookingConfirmed } from "./BookingConfirmed";
+import { CodeField, useCode } from "./CodeField";
+import { forgetDraft, readDraft, saveDraft } from "./Draft";
 import { WhatToExpect } from "./WhatToExpect";
 import { readUtmSource } from "./UtmCapture";
-import { normalizeCell } from "@/lib/phone";
-import { normalizeGiftCode } from "@/lib/giftShared";
 
 type Slot = { start: string; end: string; label: string };
+
+/** Kept while they're on the payment page, in case they come back. */
+type Draft = {
+  serviceId: string;
+  date: string;
+  start: string;
+  form: { name: string; email: string; phone: string; notes: string };
+  code: string | null;
+};
 
 const WEEKDAY_LABELS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 const MONTHS = [
@@ -55,22 +69,19 @@ export function BookingWidget({
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [slots, setSlots] = useState<Slot[]>([]);
   const [slotsLoading, setSlotsLoading] = useState(false);
+  // Why the times aren't there, or the one they'd picked isn't any more.
+  const [slotsNote, setSlotsNote] = useState<string | null>(null);
   const [selectedSlot, setSelectedSlot] = useState<Slot | null>(null);
 
   const [form, setForm] = useState(blankForm);
-  // A gift certificate covering the session: the code once it's checked, plus
-  // what was typed for it (null until "Have a gift certificate?" is opened).
-  const [gift, setGift] = useState<string | null>(certificate?.code ?? null);
-  const [giftInput, setGiftInput] = useState<string | null>(null);
-  const [giftError, setGiftError] = useState<string | null>(null);
-  const giftCheck = useRef("");
+  const code = useCode(service && !certificate ? `service=${service.id}` : null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmation, setConfirmation] = useState<null | {
     when: string;
     service: string;
-    gift?: string;
-    where?: string;
+    where: string;
+    cost: Cost;
   }>(null);
   // Choosing a session opens the calendar and details in a pop-up.
   const [open, setOpen] = useState(false);
@@ -86,6 +97,8 @@ export function BookingWidget({
     massage: boolean;
     phone: boolean;
   } | null>(null);
+  // Whether people can pay online, for sessions that are paid for in advance.
+  const [canPay, setCanPay] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
@@ -101,6 +114,7 @@ export function BookingWidget({
           phone: d.settings.acceptingPhone !== false,
         };
         setAccept(next);
+        setCanPay(d.canPay !== false);
         // If a preselected service's category is now closed, drop it.
         setService((cur) =>
           cur && !isServiceBookable(cur, {
@@ -135,23 +149,70 @@ export function BookingWidget({
   const massages = bookableServices.filter((s) => s.category === "massage");
   const massagePaused = Boolean(accept && !accept.massage) && only !== "phone";
 
-  const loadSlots = useCallback(async (date: string, serviceId: string) => {
+  // What the session comes to, with whatever covers some or all of it.
+  const { applied } = code;
+  const cost: Cost = {
+    price: applied ? applied.price : (service?.price ?? 0),
+    coupon: applied && !applied.gift ? applied.code : undefined,
+    off: applied?.off,
+    gift: certificate?.code ?? (applied?.gift ? applied.code : undefined),
+    prepaid: service?.prepaid,
+  };
+  const payFirst = Boolean(service?.prepaid && !cost.gift && cost.price);
+
+  /** Show a day's times. With `keep`, they'd already picked that one. */
+  const loadSlots = useCallback(async (date: string, serviceId: string, keep?: string) => {
     setSlotsLoading(true);
+    setSlotsNote(null);
     setError(null);
-    setSelectedSlot(null);
+    if (!keep) setSelectedSlot(null);
     try {
-      const res = await fetch(
-        `/api/availability?date=${date}&service=${serviceId}`,
-      );
+      const query = new URLSearchParams({ date, service: serviceId, by: browserId() });
+      const res = await fetch(`/api/availability?${query}`);
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Could not load times.");
-      setSlots(data.slots ?? []);
+      if (!res.ok) throw new Error(data.error);
+      const open: Slot[] = data.slots ?? [];
+      const kept = open.find((slot) => slot.start === keep) ?? null;
+      setSlots(open);
+      setSelectedSlot((now) => (kept && now?.start === kept.start ? now : kept));
+      if (keep && !kept) setSlotsNote("Sorry, that time was just taken. Please choose another.");
     } catch (e: any) {
-      setError(e.message);
       setSlots([]);
+      setSelectedSlot(null);
+      setSlotsNote(e.message || "We couldn’t load the times. Please try again.");
     } finally {
       setSlotsLoading(false);
     }
+  }, []);
+
+  // Back from the payment page: everything is as they left it.
+  const typeCode = code.type;
+  const restored = useRef(false);
+  useEffect(() => {
+    if (restored.current || certificate) return;
+    restored.current = true;
+    const draft = readDraft<Draft>("booking");
+    if (!draft) return;
+    if (draft.form) setForm(draft.form);
+    if (draft.code) typeCode(draft.code);
+    const before = services.find(
+      (s) =>
+        s.id === draft.serviceId &&
+        (!only || s.category === only) &&
+        (!initialService || s.id === initialService),
+    );
+    if (!before || !draft.date) return;
+    setService(before);
+    setSelectedDate(draft.date);
+    void loadSlots(draft.date, before.id, draft.start);
+    if (new URLSearchParams(window.location.search).has("resume")) setOpen(true);
+  }, [certificate, initialService, only, loadSlots, typeCode]);
+
+  // The browser's Back button can bring this page back just as it was left.
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => e.persisted && setSubmitting(false);
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
   }, []);
 
   function chooseService(s: Service) {
@@ -161,32 +222,10 @@ export function BookingWidget({
     setConfirmation(null);
     setSelectedSlot(null);
     setSlots([]);
-    // A certificate typed in for another session may not cover this one.
-    if (giftInput) void typeGift(giftInput, s.id);
     if (selectedDate) void loadSlots(selectedDate, s.id);
   }
 
-  /** Check a certificate code as soon as it's complete; no button to press. */
-  async function typeGift(value: string, serviceId: string) {
-    setGiftInput(value);
-    setGift(null);
-    setGiftError(null);
-    setError(null);
-    const code = normalizeGiftCode(value);
-    giftCheck.current = `${code}/${serviceId}`;
-    if (!code) return;
-    const isLatest = () => giftCheck.current === `${code}/${serviceId}`;
-    try {
-      const res = await fetch(`/api/gift?code=${code}&service=${serviceId}`);
-      const data = await res.json();
-      if (!isLatest()) return;
-      if (!res.ok) throw new Error(data.error);
-      setGift(data.code);
-    } catch (e: any) {
-      if (isLatest()) setGiftError(e.message || "We couldn't check that code. Please try again.");
-    }
-  }
-
+  const clearCode = code.clear;
   const close = useCallback(() => {
     setOpen(false);
     if (!confirmation) return;
@@ -199,10 +238,9 @@ export function BookingWidget({
     setSelectedSlot(null);
     setSlots([]);
     setForm({ name: "", email: "", phone: "", notes: "" });
-    setGift(null);
-    setGiftInput(null);
-    setGiftError(null);
-  }, [confirmation, certificate, router]);
+    clearCode();
+    forgetDraft("booking");
+  }, [confirmation, certificate, router, clearCode]);
 
   useEffect(() => {
     if (!open) return;
@@ -225,6 +263,12 @@ export function BookingWidget({
     if (selectedSlot) detailsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [selectedSlot]);
 
+  function chooseSlot(slot: Slot) {
+    setSelectedSlot(slot);
+    setSlotsNote(null);
+    setError(null);
+  }
+
   function chooseDate(date: string) {
     setSelectedDate(date);
     if (service) void loadSlots(date, service.id);
@@ -237,11 +281,6 @@ export function BookingWidget({
       setError("Please enter a valid cell phone number, including the area code.");
       return;
     }
-    // Never book at full price past a code that wasn't accepted.
-    if (giftInput?.trim() && !gift) {
-      setError(giftError || "That coupon code isn't complete. Check it, or clear it to book without one.");
-      return;
-    }
     setSubmitting(true);
     setError(null);
     try {
@@ -252,18 +291,39 @@ export function BookingWidget({
           serviceId: service.id,
           start: selectedSlot.start,
           ...form,
-          gift: gift ?? undefined,
+          // As typed: one that isn't accepted stops the booking and says why.
+          code: certificate?.code ?? (code.typed?.trim() || undefined),
           source: readUtmSource(),
+          by: browserId(),
         }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Something went wrong.");
-      setConfirmation({ when: data.when, service: data.service, gift: data.gift, where: data.where });
+      const data = await res.json().catch(() => ({}));
+      if (data.url) {
+        const draft: Draft = {
+          serviceId: service.id,
+          date: selectedDate!,
+          start: selectedSlot.start,
+          form,
+          code: code.typed,
+        };
+        saveDraft("booking", draft);
+        // The browser's Back button leads where Stripe's does: to the open pop-up.
+        window.history.replaceState(null, "", "/book?resume=1");
+        window.location.assign(data.url);
+        return; // still busy, until the payment page is there
+      }
+      // Someone else may have taken the time, so look at the day again.
+      if (res.status === 409) await loadSlots(selectedDate!, service.id, selectedSlot.start);
+      if (!res.ok) throw new Error(data.error);
+      const { when, service: booked, where, cost } = data;
+      setConfirmation({ when, service: booked, where, cost });
     } catch (e: any) {
-      setError(e.message);
-    } finally {
-      setSubmitting(false);
+      setError(
+        e?.message ||
+          `We couldn’t complete your booking. Please try again, or call or text ${site.phone}.`,
+      );
     }
+    setSubmitting(false);
   }
 
   if (accept && bookableServices.length === 0) {
@@ -378,7 +438,15 @@ export function BookingWidget({
                 <h3 className="mb-4 text-center font-serif text-[26px] text-ink-900">
                   Massage Therapy
                 </h3>
-                {massagePaused ? (
+                {massages.length > 0 && !canPay ? (
+                  <p className="rounded-lg bg-sand px-5 py-3.5 text-center font-sans text-[17px] leading-[1.6] text-ink-600">
+                    To book a massage, please call or text{" "}
+                    <a href={site.phoneHref} className="whitespace-nowrap text-copper-800 underline">
+                      {site.phone}
+                    </a>
+                    .
+                  </p>
+                ) : massagePaused ? (
                   <p className="rounded-lg bg-sand px-5 py-3.5 text-center font-sans text-[17px] leading-[1.6] text-ink-600">
                     Massages are not currently being scheduled. If you&apos;d like
                     to be informed when they return,{" "}
@@ -411,6 +479,9 @@ export function BookingWidget({
                         </button>
                       );
                     })}
+                    <p className="text-center font-sans text-[17px] text-ink-500">
+                      Paid online when you book.
+                    </p>
                   </div>
                 )}
               </section>
@@ -437,8 +508,8 @@ export function BookingWidget({
               <div className="min-w-0">
                 <p className="font-serif text-[24px] leading-tight text-ink-900">{service.name}</p>
                 <p className="mt-1 font-sans text-[16px] text-ink-400">
-                  {gift ? "Gift certificate" : `$${service.price}`}
-                  {service.category === "phone" ? " · By phone" : ""}
+                  {cost.gift ? "Gift certificate" : costLabel(cost)}
+                  {service.category === "phone" ? " · By phone" : payFirst ? " · Paid when you book" : ""}
                 </p>
               </div>
               <button
@@ -453,30 +524,15 @@ export function BookingWidget({
             </div>
             <div className="overflow-y-auto px-6 py-7 sm:px-8">
               {confirmation ? (
-                <div className="py-4 text-center">
-                  <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-sage-bg text-sage">
-                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="M20 6 9 17l-5-5" />
-                    </svg>
-                  </div>
-                  <h2 className="mt-5 font-serif text-[32px] text-ink-900">You&apos;re booked</h2>
-                  <p className="mt-3 font-sans text-[19px] leading-[1.65] text-ink-500">
-                    Your <strong>{confirmation.service}</strong> is confirmed for{" "}
-                    <strong>{confirmation.when}</strong>.
-                    {confirmation.gift && " Your gift certificate covers it, so there's nothing to pay."}
-                  </p>
-                  <p className="mt-2 font-sans text-[18px] text-ink-400">
-                    A confirmation is on its way to <strong>{form.email}</strong>.{" "}
-                    {service.category === "phone"
-                      ? "This consult is by phone."
-                      : confirmation.where
-                        ? `See you at ${confirmation.where}.`
-                        : "The address is in your confirmation."}
-                  </p>
+                <BookingConfirmed
+                  {...confirmation}
+                  email={form.email}
+                  byPhone={service.category === "phone"}
+                >
                   <button type="button" onClick={close} className="btn btn-secondary btn-md mt-8">
                     Done
                   </button>
-                </div>
+                </BookingConfirmed>
               ) : (
                 <div className="grid gap-10">
                   <StepCard title="Pick a date & time">
@@ -494,7 +550,12 @@ export function BookingWidget({
                         {slotsLoading && (
                           <p className="font-sans text-[18px] text-ink-400">Loading times…</p>
                         )}
-                        {!slotsLoading && selectedDate && slots.length === 0 && (
+                        {!slotsLoading && slotsNote && (
+                          <p role="alert" className="mb-4 rounded-lg bg-copper-50 px-4 py-3 font-sans text-[17px] leading-[1.6] text-copper-900">
+                            {slotsNote}
+                          </p>
+                        )}
+                        {!slotsLoading && !slotsNote && selectedDate && slots.length === 0 && (
                           <p className="font-sans text-[18px] text-ink-400">
                             No openings this day. Try another date, or{" "}
                             <a href={site.phoneHref} className="underline">
@@ -510,7 +571,7 @@ export function BookingWidget({
                               <button
                                 key={slot.start}
                                 type="button"
-                                onClick={() => setSelectedSlot(slot)}
+                                onClick={() => chooseSlot(slot)}
                                 className={`rounded-full border px-2 py-2.5 font-sans text-[17px] transition ${
                                   active
                                     ? "border-copper-800 bg-copper-700 text-white shadow-sm"
@@ -554,39 +615,13 @@ export function BookingWidget({
                             />
                           </label>
 
-                          {!certificate &&
-                            (giftInput === null ? (
-                              <button
-                                type="button"
-                                onClick={() => setGiftInput("")}
-                                className="justify-self-start font-sans text-[17px] text-copper-800 underline underline-offset-4 transition hover:text-copper-900"
-                              >
-                                Have a gift certificate?
-                              </button>
-                            ) : (
-                              <div>
-                                <Field
-                                  label="Coupon Code"
-                                  autoFocus
-                                  autoComplete="off"
-                                  placeholder="XXXX-XXXX"
-                                  value={giftInput}
-                                  onChange={(v) => void typeGift(v, service.id)}
-                                />
-                                {(gift || giftError) && (
-                                  <p
-                                    role="status"
-                                    className={`mt-1.5 font-sans text-[17px] ${gift ? "text-ink-700" : "text-copper-900"}`}
-                                  >
-                                    {gift ? "✓ Accepted. Your session is covered." : giftError}
-                                  </p>
-                                )}
-                              </div>
-                            ))}
+                          {!certificate && (
+                            <CodeField code={code} question="Have a coupon or gift certificate?" />
+                          )}
 
                           <div className="mt-2 rounded-lg border border-copper-200 bg-paper-2 p-4 font-sans text-[18px] text-ink-700">
                             <strong className="text-ink-900">{service.name}</strong> ·{" "}
-                            {gift ? "covered by your gift certificate" : `$${service.price}`} ·{" "}
+                            {cost.gift ? "covered by your gift certificate" : costLabel(cost)} ·{" "}
                             {selectedSlot.label},{" "}
                             {new Date(selectedSlot.start).toLocaleDateString(undefined, {
                               weekday: "long",
@@ -596,7 +631,7 @@ export function BookingWidget({
                           </div>
 
                           {error && (
-                            <p className="rounded-lg bg-copper-50 px-4 py-3 font-sans text-[18px] text-copper-900">
+                            <p role="alert" className="rounded-lg bg-copper-50 px-4 py-3 font-sans text-[18px] text-copper-900">
                               {error}
                             </p>
                           )}
@@ -605,12 +640,24 @@ export function BookingWidget({
                             <span className="font-semibold text-ink-700">
                               Cancellation policy:
                             </span>{" "}
-                            {gift ? site.giftCancellationPolicy : site.cancellationPolicy}
+                            {cancellationPolicy(cost)}
                           </p>
 
-                          <button type="submit" disabled={submitting} className="btn btn-primary btn-lg mt-1 w-full sm:w-auto sm:self-start">
-                            {submitting ? "Confirming…" : "Confirm booking"}
+                          <button type="submit" disabled={submitting} className="btn btn-primary btn-lg mt-1 w-full !px-4 sm:w-auto sm:self-start sm:!px-9">
+                            {payFirst
+                              ? submitting
+                                ? "One moment…"
+                                : "Continue to payment"
+                              : submitting
+                                ? "Confirming…"
+                                : "Confirm booking"}
                           </button>
+                          {payFirst && (
+                            <p className="font-sans text-[16px] leading-[1.6] text-ink-500">
+                              You’ll pay {dollars(cost.price)} by card on Stripe’s secure page. We’ll
+                              hold this time for you while you do.
+                            </p>
+                          )}
                         </form>
                       </StepCard>
                     </div>

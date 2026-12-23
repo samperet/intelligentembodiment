@@ -15,8 +15,10 @@ export type GiftUse = {
 
 /** How a certificate bought on the website was paid for, through Stripe. */
 export type GiftPurchase = {
-  payment: string; // to find it in Stripe, "pi_…"
-  amount: number; // dollars
+  payment?: string; // to find it in Stripe, "pi_…"; none when a coupon covered it
+  amount: number; // dollars paid
+  coupon?: string; // the coupon code used
+  off?: number; // and what it took off
   name: string; // the buyer, as they told Stripe
   email: string;
   test?: boolean; // paid with a test card, not money

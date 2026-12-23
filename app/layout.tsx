@@ -7,6 +7,7 @@ import { ConditionalFooter } from "@/components/ConditionalFooter";
 import { AdminHotkey } from "@/components/AdminHotkey";
 import { PhoneChoice } from "@/components/PhoneChoice";
 import { PwaRegister } from "@/components/PwaRegister";
+import { SiteBanner } from "@/components/SiteBanner";
 import { UtmCapture } from "@/components/UtmCapture";
 import { Suspense } from "react";
 
@@ -80,6 +81,7 @@ export default function RootLayout({
         </Suspense>
         <AdminHotkey />
         <PhoneChoice />
+        <SiteBanner />
         <ConditionalFooter hideOn={["/admin/write", "/consult"]}>
           <Nav />
         </ConditionalFooter>

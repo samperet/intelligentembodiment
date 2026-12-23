@@ -20,12 +20,10 @@ export const site = {
     "Intuitive massage therapy with Mackensie Grant in Shelburne, VT. Bodywork that addresses physical tension and its deeper roots.",
   // Follow-up calls after the initial consult, booked as the client wishes.
   followUpCallRate: 200,
-  // Shown in the booking flow, confirmation email, and calendar invite.
+  // Shown in the booking flow, confirmation email, and calendar invite. The
+  // wording for sessions paid for in advance is in lib/bookingShared.ts.
   cancellationPolicy:
     "Please give at least 24 hours' notice to cancel or reschedule. Sessions canceled with less than 24 hours' notice are charged in full.",
-  // The same places, when a gift certificate covers the session.
-  giftCancellationPolicy:
-    "Please give at least 24 hours' notice to cancel or reschedule. Canceling with less than 24 hours' notice uses up your gift certificate.",
 };
 
 export type ServiceCategory = "massage" | "phone";
@@ -37,6 +35,8 @@ export type Service = {
   price: number;
   blurb: string;
   category: ServiceCategory;
+  /** Paid for online when it's booked, rather than afterwards. */
+  prepaid?: boolean;
 };
 
 // Bookable sessions. Add more here if desired.
@@ -48,6 +48,7 @@ export const services: Service[] = [
     durationMinutes: 60,
     price: 150,
     category: "massage",
+    prepaid: true,
     blurb:
       "Integrative bodywork, craniosacral, polarity, and intuitive touch to release tension and restore ease.",
   },

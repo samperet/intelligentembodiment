@@ -5,8 +5,12 @@ import { AdminNotifications } from "./AdminNotifications";
 import { AdminContent } from "./AdminContent";
 import { AdminMarketing } from "./AdminMarketing";
 import { AdminSection } from "./AdminSection";
+import { AdminBanners } from "./AdminBanners";
+import { AdminBookings } from "./AdminBookings";
+import { AdminCoupons } from "./AdminCoupons";
 import { AdminGifts } from "./AdminGifts";
 import { AdminMedia } from "./AdminMedia";
+import { MassagePaymentsNote } from "./AdminPayments";
 
 type Subscriber = { name: string; email: string; date: string };
 type TestimonialStatus = "pending" | "approved" | "rejected";
@@ -384,6 +388,7 @@ export function AdminPanel() {
                 offText="Initial consults are paused — visitors are asked to call."
                 onToggle={() => set("acceptingPhone", !settings.acceptingPhone)}
               />
+              {settings.acceptingMassage && <MassagePaymentsNote />}
             </div>
 
             <div>
@@ -410,20 +415,22 @@ export function AdminPanel() {
                         {DAYS[d]}
                       </button>
                       {on && h ? (
-                        <div className="flex items-center gap-2 font-sans text-[15px] text-ink-500">
+                        <div className="flex min-w-0 flex-wrap items-center gap-2 font-sans text-[15px] text-ink-500">
                           <TimeSelect
                             label={`${DAYS[d]} opens`}
                             value={h.start}
                             options={TIMES.filter((t) => t < 1440)}
                             onChange={(v) => setHours(d, "start", v)}
                           />
-                          <span>to</span>
-                          <TimeSelect
-                            label={`${DAYS[d]} closes`}
-                            value={h.end}
-                            options={TIMES.filter((t) => t > 0)}
-                            onChange={(v) => setHours(d, "end", v)}
-                          />
+                          <span className="flex min-w-0 items-center gap-2">
+                            to
+                            <TimeSelect
+                              label={`${DAYS[d]} closes`}
+                              value={h.end}
+                              options={TIMES.filter((t) => t > 0)}
+                              onChange={(v) => setHours(d, "end", v)}
+                            />
+                          </span>
                         </div>
                       ) : (
                         <span className="font-sans text-[15px] text-ink-400">Closed</span>
@@ -512,12 +519,36 @@ export function AdminPanel() {
         )}
       </AdminSection>
 
+      {/* ── Bookings ─────────────────────────────────────────────────────── */}
+      <AdminSection
+        title="Bookings"
+        subtitle="Sessions ahead that were booked on the website, and what was paid."
+      >
+        <AdminBookings />
+      </AdminSection>
+
       {/* ── Gift certificates ────────────────────────────────────────────── */}
       <AdminSection
         title="Gift Certificates"
         subtitle="Create and email a session as a gift, and see when it's used."
       >
         <AdminGifts />
+      </AdminSection>
+
+      {/* ── Coupon codes ─────────────────────────────────────────────────── */}
+      <AdminSection
+        title="Coupon Codes"
+        subtitle="Money off a session or a gift certificate, once or many times, for as long as you like."
+      >
+        <AdminCoupons />
+      </AdminSection>
+
+      {/* ── Banner at the top of the website ─────────────────────────────── */}
+      <AdminSection
+        title="Website Banner"
+        subtitle="A message at the top of the website, like a holiday special, once or every year."
+      >
+        <AdminBanners />
       </AdminSection>
 
       {/* ── Appointment notifications ────────────────────────────────────── */}
@@ -811,7 +842,7 @@ function TimeSelect({
       aria-label={label}
       value={value}
       onChange={(e) => onChange(Number(e.target.value))}
-      className="field-input !w-auto !py-2"
+      className="field-input !w-auto min-w-0 !px-3 !py-2"
     >
       {all.map((t) => (
         <option key={t} value={t}>

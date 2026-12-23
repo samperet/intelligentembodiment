@@ -1,5 +1,5 @@
-// Cloudflare R2 storage via the REST API (single Bearer token).
-// Used to persist newsletter (retreat interest) signups.
+// Cloudflare R2 storage via the REST API (single Bearer token): everything the
+// site remembers, from newsletter signups to bookings.
 //
 // Requires env:
 //   CLOUDFLARE_API          — a Cloudflare API token with R2 read/write
@@ -19,7 +19,6 @@ const TESTIMONIALS_KEY = "testimonials/submissions.json";
 const PUSH_KEY = "push/subscriptions.json";
 const CONTENT_RECIPES_KEY = "content/recipes.json";
 const CONTENT_WRITINGS_KEY = "content/writings.json";
-const GIFTS_KEY = "gifts/certificates.json";
 
 export type Subscriber = { name: string; email: string; date: string };
 
@@ -288,16 +287,57 @@ export async function saveCustomWritings<T>(items: T[]): Promise<void> {
   await putJson(CONTENT_WRITINGS_KEY, items);
 }
 
-// ── Gift certificates ─────────────────────────────────────────────────────────
-// These are worth money, so a list that can't be read is an error rather than
-// "empty": an empty list would be written back over the real one.
-export async function getGifts<T>(): Promise<T[]> {
+// ── Lists (gift certificates, coupon codes, bookings, banners) ────────────────
+// Each is one private JSON file. A list that can't be read is an error rather
+// than "empty": an empty list would be written back over the real one.
+export async function getList<T>(key: string): Promise<T[]> {
   if (!isR2Configured()) return [];
-  const raw = await getObject(GIFTS_KEY);
+  const raw = await getObject(key);
   return raw ? (JSON.parse(new TextDecoder().decode(raw)) as T[]) : [];
 }
-export async function saveGifts<T>(items: T[]): Promise<void> {
-  await putJson(GIFTS_KEY, items);
+
+/**
+ * Change a list and make sure of it. Storage keeps whichever list was saved
+ * last, so of two changes made in the same instant one is lost. A moment after
+ * saving, `stayed` says whether this one is there; if not, it's made again.
+ * `edit` may throw to call it off, or return the same list to leave it alone.
+ */
+export async function updateList<T>(
+  key: string,
+  edit: (items: T[]) => T[],
+  stayed: (items: T[]) => boolean,
+): Promise<T[]> {
+  if (!isR2Configured()) throw new Error("Storage (R2) isn't set up.");
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const items = await getList<T>(key);
+    const next = edit(items);
+    if (next === items) return items;
+    await putJson(key, next);
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    const now = await getList<T>(key);
+    if (stayed(now)) return now;
+  }
+  throw new Error(`The change to ${key} didn't stay.`);
+}
+
+/**
+ * Change one thing on a list, and make sure of it. Returns it as it is now, or
+ * undefined if it isn't there. The change is there once making it again makes
+ * no difference, so `edit` has to come to the same thing every time.
+ */
+export async function updateItem<T>(
+  key: string,
+  is: (item: T) => boolean,
+  edit: (item: T) => T,
+): Promise<T | undefined> {
+  const done = (items: T[]) =>
+    items.filter(is).every((item) => JSON.stringify(edit(item)) === JSON.stringify(item));
+  const items = await updateList<T>(
+    key,
+    (items) => (done(items) ? items : items.map((item) => (is(item) ? edit(item) : item))),
+    done,
+  );
+  return items.find(is);
 }
 
 // ── Binary objects (media library audio) ──────────────────────────────────────

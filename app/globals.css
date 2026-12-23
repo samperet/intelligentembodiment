@@ -117,6 +117,16 @@
     display: none;
   }
 
+  /* Opens smoothly to the height of what's in it, so the page doesn't jump */
+  .ie-slide-open {
+    display: grid;
+    animation: ie-slide-open 600ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .ie-slide-open > * {
+    min-height: 0;
+    overflow: hidden;
+  }
+
   /* Mandala divider */
   .ie-rule {
     @apply flex items-center;
@@ -170,6 +180,11 @@
   resize: none;
   font: inherit;
   letter-spacing: inherit;
+}
+
+@keyframes ie-slide-open {
+  from { grid-template-rows: 0fr; }
+  to { grid-template-rows: 1fr; }
 }
 
 /* ── Listening room (/media) ──────────────────────────────────────────────── */
@@ -254,7 +269,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ie-spin,
-  .ie-eq span {
+  .ie-eq span,
+  .ie-slide-open {
     animation: none;
   }
 }

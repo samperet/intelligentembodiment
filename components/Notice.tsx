@@ -1,5 +1,7 @@
-/** A gift certificate page with nothing to show: a kind word and what to do next. */
-export function GiftNotice({
+import { site } from "@/lib/site";
+
+/** A page with nothing to show: a kind word and what to do next. */
+export function Notice({
   title,
   children,
 }: {
@@ -20,5 +22,13 @@ export function GiftNotice({
         {children}
       </div>
     </div>
+  );
+}
+
+export function PhoneLink() {
+  return (
+    <a href={site.phoneHref} className="whitespace-nowrap underline underline-offset-4">
+      {site.phone}
+    </a>
   );
 }

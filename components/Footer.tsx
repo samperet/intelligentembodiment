@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { giftSales } from "@/lib/giftSales";
+import { payments } from "@/lib/payments";
 import { site } from "@/lib/site";
 import { Icon } from "./Icon";
 
@@ -42,7 +42,7 @@ function FooterNav({
 
 export function Footer() {
   const links =
-    giftSales() === "on" ? [...explore, { label: "Gift certificates", href: "/gift" }] : explore;
+    payments() === "on" ? [...explore, { label: "Gift certificates", href: "/gift" }] : explore;
   return (
     <footer
       id="contact"

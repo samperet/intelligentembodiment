@@ -5,6 +5,7 @@
 // html, text }.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { cancellationPolicy, costLabel, type Cost } from "./bookingShared";
 import type { GiftPurchase } from "./giftShared";
 import { site, type Service } from "./site";
 
@@ -106,21 +107,21 @@ ${opts.banner ? `\n        <tr><td style="padding:0 0 18px;">${opts.banner}</td>
 export function bookingClientEmail(o: {
   name: string;
   service: string;
-  price: number;
-  /** Code of the gift certificate covering the session, if any. */
-  gift?: string;
+  cost: Cost;
   when: string;
   where: string;
   /** A phone consult, so the greeting can't mention the massage table. */
   byPhone: boolean;
 }): Email {
-  const cost = o.gift ? "Gift certificate" : `$${o.price}`;
-  const policy = o.gift ? site.giftCancellationPolicy : site.cancellationPolicy;
+  const cost = o.cost.gift
+    ? "Gift certificate"
+    : `${o.cost.prepaid ? "Paid " : ""}${costLabel(o.cost)}`;
+  const policy = cancellationPolicy(o.cost);
   const lookForward = o.byPhone ? "speaking with you" : "meeting you on the table";
   const inner = `
     <p style="${P}text-align:center;margin:0 0 24px;">Dear ${esc(firstName(o.name))}, thank you for booking. I look forward to ${lookForward}.</p>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid ${BORDER};border-bottom:1px solid ${BORDER};margin:0 0 22px;">
-      ${detailRow("Session", `${esc(o.service)} &nbsp;&middot;&nbsp; ${cost}`)}
+      ${detailRow("Session", `${esc(o.service)} &nbsp;&middot;&nbsp; ${esc(cost)}`)}
       ${detailRow("When", esc(o.when))}
       ${detailRow("Where", esc(o.where))}
     </table>
@@ -152,34 +153,49 @@ Intelligent Embodiment`,
 export function bookingOwnerEmail(o: {
   name: string;
   email: string;
-  phone?: string;
+  phone: string;
   service: string;
-  price: number;
-  /** Code of the gift certificate covering the session, if any. */
-  gift?: string;
+  cost: Cost;
+  /** Its page in Stripe, when they paid online. */
+  payment?: string;
+  test?: boolean;
   when: string;
   notes?: string;
   /** False when the event couldn't be added to the calendar automatically. */
-  onCalendar?: boolean;
+  onCalendar: boolean;
+  /** Something else is on at that time. */
+  clash: boolean;
 }): Email {
-  const onCalendar = o.onCalendar !== false;
-  const cost = o.gift ? `Gift certificate ${o.gift}, nothing to collect` : `$${o.price}`;
+  const { onCalendar } = o;
+  // What to collect from the client, unless it's been taken care of.
+  const settled = o.payment
+    ? `Paid online: ${costLabel(o.cost)}`
+    : o.cost.gift
+      ? `Gift certificate ${o.cost.gift}, nothing to collect`
+      : !o.cost.price && `${costLabel(o.cost)}, nothing to collect`;
+  const cost = settled || costLabel(o.cost);
+  const test = o.test ? "TEST, not a real payment: " : "";
+  const clash =
+    "Something else is already on at that time. They finished paying just after it was given up. Please get in touch to find another time, or refund the payment.";
   const rows = [
     detailRow("Client", esc(o.name)),
     detailRow("Email", mailto(o.email)),
-    o.phone
+    detailRow(
+      "Cell",
+      `<a href="tel:${esc(o.phone.replace(/[^\d+]/g, ""))}" style="color:${INDIGO};">${esc(o.phone)}</a>`,
+    ),
+    detailRow("Session", settled ? esc(o.service) : `${esc(o.service)} &nbsp;&middot;&nbsp; ${esc(cost)}`),
+    settled
       ? detailRow(
-          "Cell",
-          `<a href="tel:${esc(o.phone.replace(/[^\d+]/g, ""))}" style="color:${INDIGO};">${esc(o.phone)}</a>`,
+          "Payment",
+          `${esc(settled)}${o.payment ? `<br><a href="${o.payment}" style="color:${INDIGO};">See or refund it in Stripe</a>` : ""}`,
         )
       : "",
-    detailRow("Session", o.gift ? esc(o.service) : `${esc(o.service)} &nbsp;&middot;&nbsp; ${cost}`),
-    o.gift ? detailRow("Payment", esc(cost)) : "",
     detailRow("When", esc(o.when)),
-    o.notes ? detailRow("Notes", esc(o.notes)) : "",
+    o.notes ? detailRow("Notes", esc(o.notes).replace(/\n/g, "<br>")) : "",
   ].join("");
   const inner = `
-    <p style="${P}text-align:center;margin:0 0 24px;">A new session has been booked.</p>
+    <p style="${P}text-align:center;margin:0 0 24px;">${o.clash ? `<strong>${clash}</strong>` : "A new session has been booked."}</p>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid ${BORDER};border-bottom:1px solid ${BORDER};">
       ${rows}
     </table>
@@ -189,13 +205,13 @@ export function bookingOwnerEmail(o: {
         : "<strong>This booking could not be added to your calendar automatically. Please add it now</strong> (the attached invite will do it)."
     } Reply to reach ${esc(firstName(o.name))} directly.</p>`;
   return {
-    subject: `${onCalendar ? "New booking" : "New booking, add to your calendar"}: ${o.service}, ${o.name} (${o.when})`,
+    subject: `${test}${onCalendar ? "New booking" : "New booking, add to your calendar"}: ${o.service}, ${o.name} (${o.when})`,
     html: shell({
       preheader: `${o.name} booked a ${o.service} for ${o.when}.`,
       heading: "A new session",
       inner,
     }),
-    text: `New booking${onCalendar ? "" : " (NOT on your calendar yet: please add it)"}\n\nClient: ${o.name}\nEmail: ${o.email}${o.phone ? `\nCell: ${o.phone}` : ""}\nSession: ${o.service} (${cost})\nWhen: ${o.when}${o.notes ? `\nNotes: ${o.notes}` : ""}`,
+    text: `${test}New booking${onCalendar ? "" : " (NOT on your calendar yet: please add it)"}${o.clash ? `\n\n${clash}` : ""}\n\nClient: ${o.name}\nEmail: ${o.email}\nCell: ${o.phone}\nSession: ${o.service} (${cost})${o.payment ? `\nSee or refund the payment: ${o.payment}` : ""}\nWhen: ${o.when}${o.notes ? `\nNotes: ${o.notes}` : ""}`,
   };
 }
 
@@ -315,6 +331,10 @@ Intelligent Embodiment`,
 }
 
 // ── Gift certificate bought on the website: to the buyer, and to Mackensie ───
+/** ["Paid", "$127.50 ($22.50 off with HOLIDAY15)"], or its price when a coupon covered it all. */
+const paidFor = ({ payment, amount, off, coupon }: GiftPurchase) =>
+  [payment ? "Paid" : "Price", costLabel({ price: amount, off, coupon })] as const;
+
 type GiftSale = {
   toName: string;
   toEmail: string;
@@ -330,7 +350,7 @@ type GiftSale = {
 
 export function giftBuyerEmail(o: GiftSale): Email {
   const url = `${HOST}/gift/${o.code}`;
-  const paid = `$${o.purchase.amount} on ${o.issued}`;
+  const [paid, price] = paidFor(o.purchase);
   const thanks = `thank you for giving ${o.toName} a ${o.service.name} with me.`;
   const where = !o.delivered
     ? `The certificate hasn’t reached ${o.toEmail} yet. I’ll keep trying, and you can also send it yourself with the link below.`
@@ -344,7 +364,8 @@ export function giftBuyerEmail(o: GiftSale): Email {
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid ${BORDER};border-bottom:1px solid ${BORDER};margin:0 0 26px;">
       ${detailRow("Gift", `One ${esc(o.service.name)}`)}
       ${detailRow("For", esc(o.toName))}
-      ${detailRow("Paid", esc(paid))}
+      ${detailRow(paid, esc(price))}
+      ${detailRow("Date", esc(o.issued))}
       ${detailRow("Coupon code", o.code)}
     </table>
     <table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto 26px;border-collapse:separate;"><tr><td bgcolor="${COPPER}" style="background:${COPPER};border-radius:999px;"><a href="${url}" style="display:inline-block;padding:17px 34px;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase;color:#FFFFFF;text-decoration:none;">View or print it</a></td></tr></table>
@@ -352,7 +373,7 @@ export function giftBuyerEmail(o: GiftSale): Email {
     ${signature()}`;
   return {
     subject: `Thank you for your gift to ${o.toName}`,
-    html: shell({ preheader: `One ${o.service.name}, paid in full.`, heading: "Thank you", inner }),
+    html: shell({ preheader: `One ${o.service.name} for ${o.toName}.`, heading: "Thank you", inner }),
     text: `Dear ${o.fromName ?? o.purchase.name},
 
 ${thanks[0].toUpperCase()}${thanks.slice(1)}
@@ -361,7 +382,8 @@ ${where}
 
 Gift: One ${o.service.name}
 For: ${o.toName}
-Paid: ${paid}
+${paid}: ${price}
+Date: ${o.issued}
 Coupon code: ${o.code}
 
 View or print it: ${url}
@@ -376,14 +398,16 @@ Intelligent Embodiment`,
 
 export function giftSoldEmail(o: GiftSale): Email {
   const { purchase } = o;
+  const [paid, price] = paidFor(purchase);
+  const settled = purchase.payment ? "It’s paid for" : "A coupon covered it";
   const status = o.delivered
-    ? "It’s paid for and already emailed, so there’s nothing you need to do."
-    : `It’s paid for, but it couldn’t be emailed to ${o.toEmail} yet. The site will keep trying. You can also send it from Admin → Gift Certificates.`;
+    ? `${settled}, and it’s already been emailed, so there’s nothing you need to do.`
+    : `${settled}, but it couldn’t be emailed to ${o.toEmail} yet. The site will keep trying. You can also send it from Admin → Gift Certificates.`;
   const inner = `
     <p style="${P}text-align:center;margin:0 0 24px;">${esc(status)}</p>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid ${BORDER};border-bottom:1px solid ${BORDER};">
       ${detailRow("Gift", `One ${esc(o.service.name)}`)}
-      ${detailRow("Paid", `$${purchase.amount}`)}
+      ${detailRow(paid, esc(price))}
       ${detailRow("Bought by", `${esc(purchase.name)}<br>${mailto(purchase.email)}`)}
       ${detailRow("For", `${esc(o.toName)}<br>${mailto(o.toEmail)}`)}
       ${o.message ? detailRow("Note", esc(o.message).replace(/\n/g, "<br>")) : ""}
@@ -402,7 +426,7 @@ export function giftSoldEmail(o: GiftSale): Email {
 ${status}
 
 Gift: One ${o.service.name}
-Paid: $${purchase.amount}
+${paid}: ${price}
 Bought by: ${purchase.name}, ${purchase.email}
 For: ${o.toName}, ${o.toEmail}${o.message ? `\nNote: ${o.message}` : ""}
 Coupon code: ${o.code}`,

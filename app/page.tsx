@@ -6,7 +6,7 @@ import { TestimonialCarousel } from "@/components/TestimonialCarousel";
 import { Suspense } from "react";
 import { BookingWidget } from "@/components/BookingWidget";
 import { OfficeLocation } from "@/components/OfficeLocation";
-import { giftSales } from "@/lib/giftSales";
+import { payments } from "@/lib/payments";
 import { site } from "@/lib/site";
 import { getStats } from "@/lib/content";
 
@@ -142,7 +142,7 @@ export default function HomePage() {
       </section>
 
       {/* ── Gift certificates, while they're on sale ─────────────────────── */}
-      {giftSales() === "on" && (
+      {payments() === "on" && (
         <section id="gift" className="ie-section px-6">
           <div className="mx-auto grid max-w-[1040px] items-center gap-[clamp(28px,5vw,64px)] text-center md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:text-left">
             {/* eslint-disable-next-line @next/next/no-img-element */}

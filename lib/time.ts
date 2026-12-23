@@ -70,16 +70,19 @@ export function formatInTimeZone(
   return new Intl.DateTimeFormat("en-US", { timeZone, ...options }).format(date);
 }
 
-/** Today's date in the practice timezone, as YYYY-MM-DD. */
-export function todayInTimeZone(timeZone: string): string {
+/** The date an instant falls on in `timeZone`, as YYYY-MM-DD. */
+export function dayInTimeZone(date: Date, timeZone: string): string {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-  }).format(new Date());
+  }).format(date);
   return parts; // en-CA yields YYYY-MM-DD
 }
+
+/** Today's date in the practice timezone, as YYYY-MM-DD. */
+export const todayInTimeZone = (timeZone: string) => dayInTimeZone(new Date(), timeZone);
 
 /** Parse a YYYY-MM-DD string into its numeric parts. */
 export function parseISODate(dateStr: string): {
@@ -90,4 +93,12 @@ export function parseISODate(dateStr: string): {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
   if (!m) return null;
   return { year: Number(m[1]), month: Number(m[2]), day: Number(m[3]) };
+}
+
+/** "2026-12-24" → "December 24" */
+export function formatDay(
+  day: string,
+  options: Intl.DateTimeFormatOptions = { month: "long", day: "numeric" },
+): string {
+  return formatInTimeZone(new Date(`${day}T12:00:00Z`), "UTC", options);
 }

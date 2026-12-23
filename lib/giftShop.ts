@@ -1,96 +1,105 @@
-// Server-only: selling gift certificates on the website (/gift). Buyers pay on
-// Stripe's own page, so card details never reach this site.
-//
-// Whether they're for sale at all is decided in giftSales.ts.
-import Stripe from "stripe";
+// Server-only: selling gift certificates on the website (/gift), paid for
+// through Stripe. Whether they're for sale at all is decided in payments.ts.
+import { withCoupon, type Coupon, type CouponUse } from "./couponShared";
+import { keepCouponUse, returnCoupon, usableCoupon, useCoupon } from "./coupons";
 import { sendEmail } from "./email";
 import { giftBuyerEmail, giftSoldEmail } from "./emails";
-import {
-  GiftError,
-  addGift,
-  changeGift,
-  checkedEmail,
-  giftDetails,
-  listGifts,
-  newGiftCode,
-  sendGift,
-} from "./gifts";
-import { giftSales, stripeKey, type GiftSales } from "./giftSales";
+import { addGift, changeGift, giftDetails, listGifts, newGiftCode, sendGift } from "./gifts";
 import { giftIssued, type Gift } from "./giftShared";
+import { dollars } from "./money";
+import { Problem } from "./problem";
 import { sendPushToAdmins } from "./push";
 import { getBookingSettings } from "./r2";
 import { getService, giftServices, site } from "./site";
+import { closeCheckout, openCheckout, readCheckout } from "./stripe";
+import { browserToken, checkedEmail } from "./typed";
 
-/** Marks our payments, in case the Stripe account is ever used for anything else. */
-const KIND = "gift-certificate";
-
-let client: Stripe | undefined;
-const stripe = () => (client ??= new Stripe(stripeKey(), { timeout: 10_000 }));
-
-/** The address this request came in on: the live site, a preview, or a local copy. */
-export function originOf(request: Request): string {
-  return request.headers.get("host") === new URL(site.origin).host
-    ? site.origin
-    : new URL(request.url).origin;
+/** A coupon for buying a gift certificate. Throws if it isn't one. */
+export async function giftCoupon(input: unknown, by?: string): Promise<Coupon> {
+  const coupon = await usableCoupon(input, "gift", by);
+  if (!coupon) throw new Problem("We couldn’t find that code. Please check it.", 404);
+  return coupon;
 }
 
-/** Start a payment. Returns the address of Stripe's page, where the buyer pays. */
-export async function startGiftCheckout(
-  input: Record<string, unknown>,
-  origin: string,
-): Promise<string> {
-  const { serviceId, toName, toEmail, fromName, message } = giftDetails(input);
-  if (!fromName) throw new GiftError("Please enter your name.", 400);
-  const badEmail = "Please check your email address.";
-  const email = checkedEmail(input.email, badEmail);
+const couponUse = (code: string, serviceId: string, name: string, off: number): CouponUse => ({
+  id: code,
+  at: new Date().toISOString(),
+  name,
+  what: `Gift certificate: ${getService(serviceId)?.name ?? serviceId}`,
+  off,
+});
+
+/**
+ * Buy a certificate. Returns the page to go to next: Stripe's, to pay, or the
+ * thank-you page when a coupon covers all of it.
+ */
+export async function buyGift(input: Record<string, unknown>, origin: string): Promise<string> {
+  const details = giftDetails(input);
+  const { serviceId, toName, toEmail, fromName, message } = details;
+  if (!fromName) throw new Problem("Please enter your name.", 400);
+  const email = checkedEmail(input.email, "Please check your email address.");
   const service = giftServices(await getBookingSettings()).find((s) => s.id === serviceId);
   if (!service) {
-    throw new GiftError(
+    throw new Problem(
       `That session isn’t available as a gift right now. Please choose another, or call or text ${site.phone}.`,
       409,
     );
   }
 
-  const [code] = await Promise.all([newGiftCode(), listenForPayments(origin)]);
-  try {
-    const checkout = await stripe().checkout.sessions.create({
-      mode: "payment",
-      customer_email: email,
-      line_items: [
-        {
-          quantity: 1,
-          price_data: {
-            currency: "usd",
-            unit_amount: service.price * 100,
-            product_data: {
-              name: `Gift certificate: ${service.name}`,
-              description: `For ${toName}, from ${fromName}`,
-              images: [`${site.origin}/imagery/gift-certificate.jpg`],
-            },
-          },
-        },
-      ],
-      // All the certificate needs. Nothing is saved on our side until it's paid for.
-      metadata: { kind: KIND, code, serviceId, toName, toEmail, fromName, ...(message && { message }) },
-      payment_intent_data: {
-        description: `Gift certificate ${code}: ${service.name} for ${toName}`,
-      },
-      branding_settings: {
-        display_name: site.name,
-        background_color: "#F8F3EB",
-        button_color: "#A66B4E",
-        border_style: "pill",
-      },
-      success_url: `${origin}/gift/thank-you?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${origin}/gift`,
+  const by = browserToken(input.by);
+  const coupon = input.coupon ? await giftCoupon(input.coupon, by) : null;
+  const { price, off } = coupon ? withCoupon(coupon, service.price) : { price: service.price, off: 0 };
+  const code = await newGiftCode();
+  const use = couponUse(code, serviceId, fromName, off);
+
+  if (coupon && price === 0) {
+    await useCoupon(coupon, "gift", { ...use, by });
+    const { gift } = await addGift({
+      ...details,
+      code,
+      created: use.at,
+      status: "active",
+      purchase: { amount: 0, coupon: coupon.code, off, name: fromName, email },
+    }).catch(async (err) => {
+      await returnCoupon(coupon.code, code).catch(() => {});
+      throw err;
     });
-    return checkout.url!;
-  } catch (err) {
-    if (err instanceof Stripe.errors.StripeInvalidRequestError && err.param === "customer_email") {
-      throw new GiftError(badEmail, 400);
-    }
-    throw err;
+    await emailedOrder(gift, true);
+    return `${origin}/gift/thank-you?gift=${gift.id}`;
   }
+
+  const checkout = await openCheckout({
+    origin,
+    kind: "gift-certificate",
+    email,
+    name: `Gift certificate: ${service.name}`,
+    description: `For ${toName}, from ${fromName}${coupon ? `. ${dollars(off)} off with ${coupon.code}` : ""}`,
+    image: "/imagery/gift-certificate.jpg",
+    price,
+    listedAs: `Gift certificate ${code}: ${service.name} for ${toName}`,
+    // All the certificate needs. Nothing is saved on our side until it's paid for.
+    metadata: {
+      code,
+      serviceId,
+      toName,
+      toEmail,
+      fromName,
+      message,
+      ...(coupon && { coupon: coupon.code, off: String(off) }),
+    },
+    hold: Boolean(coupon),
+    success: "/gift/thank-you",
+    cancel: "/gift",
+  });
+  if (coupon) {
+    const paying = { ...use, by, checkout: checkout.id, until: checkout.until };
+    await useCoupon(coupon, "gift", paying).catch(async (err) => {
+      // Nobody has seen this payment page, so it's fine if it can't be closed.
+      await closeCheckout(checkout.id).catch(() => {});
+      throw err;
+    });
+  }
+  return checkout.url;
 }
 
 /** Everyone who hears about a sale. */
@@ -111,24 +120,16 @@ export type GiftOrder =
 /**
  * Turn a paid checkout into its certificate, and email it. Stripe's notice and
  * the buyer's return both lead here, often at the same moment, so however many
- * times it runs there is one certificate and one set of emails. What was paid
- * is always read from Stripe, never taken from the request. Null if the
+ * times it runs there is one certificate and one set of emails. Null if the
  * checkout isn't one of ours.
  */
 export async function completeGiftCheckout(id: unknown): Promise<GiftOrder | null> {
-  const checkout = await lookUp(id, /^cs_\w+$/, (id) =>
-    stripe().checkout.sessions.retrieve(id, { expand: ["payment_intent.latest_charge"] }),
-  );
-  if (checkout?.metadata?.kind !== KIND) return null;
+  const paid = await readCheckout(id, "gift-certificate");
+  if (paid?.state !== "paid") return paid;
 
-  const payment = checkout.payment_intent as Stripe.PaymentIntent | null;
-  if (checkout.payment_status !== "paid" || !payment) {
-    return { state: payment?.status === "processing" ? "processing" : "unpaid" };
-  }
-
-  const { code, serviceId, toName, toEmail, fromName, message } = checkout.metadata;
+  const { code, serviceId, toName, toEmail, fromName, message, coupon } = paid.metadata;
+  const off = Number(paid.metadata.off) || undefined;
   const now = new Date().toISOString();
-  const refunded = (payment.latest_charge as Stripe.Charge | null)?.refunded;
   const { gift, added } = await addGift({
     code, // chosen before the payment, so every run makes the same certificate
     serviceId,
@@ -137,19 +138,35 @@ export async function completeGiftCheckout(id: unknown): Promise<GiftOrder | nul
     fromName,
     message,
     created: now,
-    status: refunded ? "void" : "active",
+    status: paid.refunded ? "void" : "active",
     purchase: {
-      payment: payment.id,
-      amount: (checkout.amount_total ?? 0) / 100,
-      name: checkout.customer_details?.name || fromName,
-      email: checkout.customer_details?.email || checkout.customer_email || "",
-      test: checkout.livemode ? undefined : true,
-      refunded: refunded ? now : undefined,
+      payment: paid.payment,
+      amount: paid.amount,
+      coupon,
+      off,
+      name: paid.name || fromName,
+      email: paid.email,
+      test: paid.test || undefined,
+      refunded: paid.refunded ? now : undefined,
     },
   });
+  if (coupon && !gift.purchase?.refunded) {
+    await keepCouponUse(coupon, couponUse(code, serviceId, fromName, off ?? 0));
+  }
+  return emailedOrder(gift, added);
+}
 
+/** The order for a certificate that a coupon covered, by the id only its buyer was given. */
+export async function freeGiftOrder(id: unknown): Promise<GiftOrder | null> {
+  const gift = (await listGifts()).find(
+    (g) => typeof id === "string" && g.id === id && g.purchase && !g.purchase.payment,
+  );
+  return gift ? emailedOrder(gift, false) : null;
+}
+
+/** Email an order, unless that's been done or is being done right now. */
+async function emailedOrder(gift: Gift, added: boolean): Promise<GiftOrder> {
   if (gift.status !== "active") return { state: "paid", gift, waiting: [], tried: false };
-
   // Whoever added it sends the emails. A minute later that's long over, so
   // anyone who couldn't be reached is tried again.
   const tried = added || Date.now() - Date.parse(gift.created) > 60_000;
@@ -185,7 +202,7 @@ async function sendGiftEmails(gift: Gift): Promise<Reader[]> {
         }),
         sendPushToAdmins({
           title: `Gift certificate sold · ${service.name}`,
-          body: `${purchase.name} for ${gift.toName} · $${purchase.amount}`,
+          body: `${purchase.name} for ${gift.toName} · ${dollars(purchase.amount)}`,
           url: "/admin",
           tag: `gift-${gift.code}`,
         }),
@@ -209,82 +226,16 @@ async function sendGiftEmails(gift: Gift): Promise<Reader[]> {
 }
 
 /** Refunding a payment in Stripe also cancels its certificate, unless it's been used. */
-export async function cancelRefundedGift(id: unknown): Promise<void> {
-  const charge = await lookUp(id, /^(ch|py)_\w+$/, (id) => stripe().charges.retrieve(id));
-  if (!charge?.refunded) return; // unknown, or only partly refunded
-  const gift = (await listGifts()).find((g) => g.purchase?.payment === charge.payment_intent);
+export async function cancelRefundedGift(payment: string): Promise<void> {
+  const gift = (await listGifts()).find((g) => g.purchase?.payment === payment);
   if (!gift || gift.purchase?.refunded) return;
+  const now = new Date().toISOString();
   await changeGift(gift.code, (g) => ({
     ...g,
     status: g.status === "active" ? "void" : g.status,
-    purchase: { ...g.purchase!, refunded: new Date().toISOString() },
+    purchase: { ...g.purchase!, refunded: now },
   }));
-}
-
-/** Fetch something from Stripe by the id we were given, or null if there's no such thing. */
-async function lookUp<T>(
-  id: unknown,
-  format: RegExp,
-  retrieve: (id: string) => Promise<T>,
-): Promise<T | null> {
-  if (typeof id !== "string" || !format.test(id)) return null;
-  try {
-    return await retrieve(id);
-  } catch (err) {
-    if (err instanceof Stripe.errors.StripeError && err.statusCode === 404) return null;
-    throw err;
-  }
-}
-
-const EVENTS: Stripe.WebhookEndpointCreateParams.EnabledEvent[] = [
-  "checkout.session.completed",
-  "checkout.session.async_payment_succeeded",
-  "charge.refunded",
-];
-
-/**
- * Have Stripe tell the live site about payments and refunds, so a certificate
- * never depends on the buyer coming back from the payment page. The site signs
- * itself up, and checks that at every sale. Stripe can't reach a preview or a
- * local copy, so those rely on the thank-you page.
- */
-async function listenForPayments(origin: string): Promise<void> {
-  if (origin !== site.origin) return;
-  const url = `${site.origin}/api/stripe/webhook`;
-  const endpoints = (await stripe().webhookEndpoints.list({ limit: 100 })).data;
-  const ours = endpoints.find((e) => e.url === url);
-  if (!ours) {
-    await stripe().webhookEndpoints.create({
-      url,
-      enabled_events: EVENTS,
-      description: "Gift certificates bought on the website",
-    });
-  } else if (ours.status !== "enabled" || EVENTS.some((e) => !ours.enabled_events.includes(e))) {
-    await stripe().webhookEndpoints.update(ours.id, { enabled_events: EVENTS, disabled: false });
-  }
-}
-
-/** For the admin: whether people can buy, and what's in the way if they can't. */
-export async function giftShopStatus(
-  origin: string,
-): Promise<{ sales: GiftSales; problem?: string }> {
-  const sales = giftSales();
-  if (sales === "off") {
-    return {
-      sales,
-      problem: !stripeKey()
-        ? undefined // not set up yet
-        : /^[rs]k_(live|test)_/.test(stripeKey())
-          ? "Storage (R2) and email (RESEND_API_KEY) need to be set up first."
-          : "STRIPE_API isn’t a secret key. The right one starts with sk_live_.",
-    };
-  }
-  try {
-    await Promise.all([stripe().checkout.sessions.list({ limit: 1 }), listenForPayments(origin)]);
-    return { sales };
-  } catch (err: any) {
-    console.error("gift sales status", err);
-    // The plain message, without Stripe's request number in front.
-    return { sales, problem: `Stripe said: ${err?.raw?.message || err?.message || err}` };
+  if (gift.purchase?.coupon && gift.status !== "used") {
+    await returnCoupon(gift.purchase.coupon, gift.code);
   }
 }

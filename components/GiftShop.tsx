@@ -1,9 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { browserId } from "@/lib/browserId";
 import { giftCertificate } from "@/lib/emails";
 import { GIFT_MESSAGE_MAX } from "@/lib/giftShared";
+import { dollars } from "@/lib/money";
 import { site, type Service } from "@/lib/site";
+import { CodeField, useCode } from "./CodeField";
+import { readDraft, saveDraft } from "./Draft";
 
 const BLANK = {
   serviceId: "",
@@ -15,8 +19,7 @@ const BLANK = {
   email: "",
 };
 
-// What they typed, kept while they're on the payment page in case they come back.
-const DRAFT = "ie_gift";
+type Draft = { form: typeof BLANK; code: string | null };
 
 /** Buy a gift certificate: the details here, then the payment on Stripe's page. */
 export function GiftShop({ services }: { services: Service[] }) {
@@ -24,15 +27,22 @@ export function GiftShop({ services }: { services: Service[] }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const service = services.find((s) => s.id === form.serviceId) ?? services[0];
+  const code = useCode(`service=${service.id}&gift=1`);
+  const price = code.applied?.price ?? service.price;
 
+  // Back from the payment page: everything is as they left it.
+  const typeCode = code.type;
+  const restored = useRef(false);
   useEffect(() => {
-    try {
-      const draft = JSON.parse(sessionStorage.getItem(DRAFT) || "null");
-      if (draft) setForm((f) => ({ ...f, ...draft }));
-    } catch {
-      /* storage unavailable: start with an empty form */
-    }
-    // The browser's Back button can bring this page back just as it was left.
+    if (restored.current) return;
+    restored.current = true;
+    const draft = readDraft<Draft>("gift");
+    if (draft?.form) setForm((f) => ({ ...f, ...draft.form }));
+    if (draft?.code) typeCode(draft.code);
+  }, [typeCode]);
+
+  // The browser's Back button can bring this page back just as it was left.
+  useEffect(() => {
     const onShow = (e: PageTransitionEvent) => e.persisted && setBusy(false);
     window.addEventListener("pageshow", onShow);
     return () => window.removeEventListener("pageshow", onShow);
@@ -50,15 +60,15 @@ export function GiftShop({ services }: { services: Service[] }) {
           ...form,
           serviceId: service.id,
           toEmail: form.sendTo === "me" ? form.email : form.toEmail,
+          // As typed: one that isn't accepted stops the sale and says why.
+          coupon: code.typed?.trim() || undefined,
+          by: browserId(),
         }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.url) throw new Error(data.error);
-      try {
-        sessionStorage.setItem(DRAFT, JSON.stringify(form));
-      } catch {
-        /* storage unavailable: they'd retype it if they came back */
-      }
+      const draft: Draft = { form, code: code.typed };
+      saveDraft("gift", draft);
       window.location.assign(data.url);
     } catch (err: any) {
       setError(
@@ -108,7 +118,7 @@ export function GiftShop({ services }: { services: Service[] }) {
             checked={form.sendTo === "them"}
             onChange={() => setForm({ ...form, sendTo: "them" })}
           >
-            It arrives as soon as you’ve paid.
+            It arrives right away.
           </Choice>
           {form.sendTo === "them" && (
             <label className="block">
@@ -168,23 +178,29 @@ export function GiftShop({ services }: { services: Service[] }) {
             }}
           />
           <p className="mt-4 text-balance text-center font-sans text-[16px] leading-[1.6] text-ink-500">
-            How it will look in the email. The coupon code is added once you’ve paid.
+            How it will look in the email, with a code of its own in place of
+            the X’s.
           </p>
         </div>
       </div>
 
       <div>
+        <div className="mb-6 grid">
+          <CodeField code={code} question="Have a coupon?" />
+        </div>
         {error && (
           <p role="alert" className="mb-5 rounded-lg bg-copper-50 px-5 py-4 font-sans text-[18px] leading-[1.6] text-copper-900">
             {error}
           </p>
         )}
         <button type="submit" disabled={busy} className="btn btn-primary btn-lg w-full !px-4">
-          {busy ? "One moment…" : "Continue to payment"}
+          {busy ? "One moment…" : price ? "Continue to payment" : "Create the certificate"}
         </button>
         <p className="mt-4 text-balance text-center font-sans text-[16px] leading-[1.6] text-ink-500">
-          You’ll pay ${service.price} on Stripe’s secure page. Questions? Call
-          or text{" "}
+          {price
+            ? `You’ll pay ${dollars(price)} on Stripe’s secure page.`
+            : "Your coupon covers it, so there’s nothing to pay."}{" "}
+          Questions? Call or text{" "}
           <a href={site.phoneHref} className="whitespace-nowrap underline underline-offset-4">
             {site.phone}
           </a>
@@ -193,18 +209,6 @@ export function GiftShop({ services }: { services: Service[] }) {
       </div>
     </form>
   );
-}
-
-/** Once it's bought, the next certificate starts from an empty form. */
-export function ForgetGiftDraft() {
-  useEffect(() => {
-    try {
-      sessionStorage.removeItem(DRAFT);
-    } catch {
-      /* nothing was kept */
-    }
-  }, []);
-  return null;
 }
 
 function Group({ title, children }: { title: string; children: React.ReactNode }) {

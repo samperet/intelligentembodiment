@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getService } from "@/lib/site";
 import { getAvailableSlots } from "@/lib/availability";
 import { isGoogleConfigured } from "@/lib/google";
+import { browserToken } from "@/lib/typed";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,9 @@ export async function GET(request: Request) {
   }
 
   try {
-    const slots = await getAvailableSlots(date, service);
+    // A time this browser is paying for still shows as open to it.
+    const by = browserToken(searchParams.get("by"));
+    const slots = await getAvailableSlots(date, service, { by });
     return NextResponse.json({
       date,
       service: service.id,

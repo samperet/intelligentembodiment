@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { GiftNotice } from "@/components/GiftNotice";
 import { GiftShop } from "@/components/GiftShop";
+import { Notice, PhoneLink } from "@/components/Notice";
 import { isAdminCookie } from "@/lib/adminAuth";
-import { canBuyGifts, giftSales } from "@/lib/giftSales";
+import { canPay, payments } from "@/lib/payments";
 import { getBookingSettings } from "@/lib/r2";
 import { giftServices, site } from "@/lib/site";
 
@@ -24,19 +24,15 @@ export const metadata: Metadata = {
 
 export default async function GiftShopPage() {
   const isAdmin = isAdminCookie(headers().get("cookie"));
-  const services = canBuyGifts(isAdmin) ? giftServices(await getBookingSettings()) : [];
+  const services = canPay(isAdmin) ? giftServices(await getBookingSettings()) : [];
 
   if (services.length === 0) {
     return (
-      <GiftNotice title="Give a gift certificate">
+      <Notice title="Give a gift certificate">
         <p>
-          To give someone a session with Mackensie, please call or text{" "}
-          <a href={site.phoneHref} className="whitespace-nowrap underline underline-offset-4">
-            {site.phone}
-          </a>
-          .
+          To give someone a session with Mackensie, please call or text <PhoneLink />.
         </p>
-      </GiftNotice>
+      </Notice>
     );
   }
 
@@ -56,7 +52,7 @@ export default async function GiftShopPage() {
           and time.
         </p>
       </div>
-      {giftSales() === "test" && (
+      {payments() === "test" && (
         <p className="mx-auto mb-8 max-w-[1120px] rounded-lg bg-sand px-5 py-4 text-center font-sans text-[17px] leading-[1.6] text-ink-700">
           Stripe is in test mode, so only you can see this page, while you’re
           signed in to the admin. Pay with card{" "}
