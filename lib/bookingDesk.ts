@@ -1,8 +1,8 @@
-// Server-only: taking a booking, from the form to the confirmation. Consults
-// are paid for afterwards. Massages are paid for as they're booked: the time is
-// held while the client is on Stripe's page, and booked once they've paid. A
-// gift certificate or a coupon can cover all of it, and then it's booked right
-// away.
+// Server-only: taking a booking, from the form to the confirmation. Sessions are
+// booked right away and paid for afterwards. One that's set to be paid for in
+// advance (`prepaid` in site.ts) is held while the client is on Stripe's page,
+// and booked once they've paid, unless a gift certificate or a coupon covers all
+// of it.
 import { randomUUID } from "crypto";
 import { hasClash, isSlotStillOpen } from "./availability";
 import {

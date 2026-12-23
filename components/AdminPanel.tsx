@@ -522,7 +522,7 @@ export function AdminPanel() {
       {/* ── Bookings ─────────────────────────────────────────────────────── */}
       <AdminSection
         title="Bookings"
-        subtitle="Sessions ahead that were booked on the website, and what was paid."
+        subtitle="Sessions ahead that were booked on the website."
       >
         <AdminBookings />
       </AdminSection>

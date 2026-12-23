@@ -4,10 +4,10 @@ Marketing site and online booking for **Intelligent Embodiment** — the somatic
 bodywork practice of Mackensie Satya Priya Grant in Shelburne, VT.
 _"Awake in the Body."_
 
-Clients can book a **massage session ($150, paid for as they book)** or a
-**medical intuition initial consult by phone ($75, paid for afterwards)**, choose
-an open time, and have the appointment written straight to the practice's
-**Google Calendar** with an invitation emailed to both parties.
+Clients can book a **massage session ($150)** or a **medical intuition initial
+consult by phone ($75)**, choose an open time, and have the appointment written
+straight to the practice's **Google Calendar** with an invitation emailed to
+both parties.
 
 - **Framework:** Next.js 14 (App Router) + TypeScript + Tailwind CSS
 - **Hosting:** Vercel (recommended) — connected to this GitHub repo
@@ -27,9 +27,8 @@ npm run dev                  # http://localhost:3000
 ```
 
 The site works with **no configuration** in "demo mode": every working-hour
-slot shows as open, and booking a consult returns success without touching a
-real calendar. Add the Google credentials below to make bookings live. Massages
-can only be booked once payments are set up (see below).
+slot shows as open and bookings return success without touching a real
+calendar. Add the Google credentials below to make bookings live.
 
 ## How booking works
 
@@ -40,14 +39,11 @@ can only be booked once payments are set up (see below).
    with sessions booked here, plus a buffer, and respects a minimum lead time.
 4. **Client picks a time and enters details**, then `POST /api/book`:
    - re-checks the slot is still open (double-booking guard),
-   - for a massage, holds the time for half an hour and sends the client to
-     Stripe's page to pay. It's booked once they have, at `/book/confirmed`,
    - creates the calendar event and invites the client,
    - optionally emails a confirmation with an `.ics` attachment.
 
 All availability logic and business details live in **`lib/site.ts`** — edit
-prices, hours, buffer, timezone, bookable weekdays, and which sessions are paid
-for in advance (`prepaid`) there.
+prices, hours, buffer, timezone, and bookable weekdays there.
 
 Sessions booked on the website are kept privately in R2
 (`booking/bookings.json`), and **Admin → Bookings** lists the ones ahead. Once a
@@ -56,20 +52,24 @@ and its old time opens up again. One that isn't can be cancelled in the admin.
 
 ## Payments (Stripe)
 
-Massages are paid for when they're booked, and gift certificates when they're
-bought, on Stripe's own page. Without a key, massages can't be booked online and
-nothing is for sale. Consults don't need one.
+Gift certificates are paid for on Stripe's own page. Without a key, they aren't
+for sale. Sessions are booked without paying, and settled afterwards.
+
+A session can also be paid for as it's booked: add `prepaid: true` to it in
+`lib/site.ts`. Its time is then held for half an hour while the client pays on
+Stripe's page, and booked once they have, at `/book/confirmed`. Massages worked
+this way for a short while, so some earlier ones were paid in advance.
 
 - **Set up:** copy the secret key (`sk_live_…`) from
   [Stripe](https://dashboard.stripe.com/apikeys) into Vercel as `STRIPE_API`,
-  then redeploy. It also needs Resend and R2. **Admin → Bookings** and **Admin →
-  Gift Certificates** say so when people can't pay, and what Stripe objected to.
+  then redeploy. It also needs Resend and R2. **Admin → Gift Certificates** says
+  so when people can't pay, and what Stripe objected to.
 - **Webhook:** none to add by hand. The live site registers
   `/api/stripe/webhook` with Stripe itself, so nothing is lost when someone
   closes the page after paying.
-- **Refunds:** refund the payment in Stripe. That also cancels the session, or
-  the certificate if it hasn't been used, and gives back the coupon. Cancelling
-  in the admin doesn't refund anything.
+- **Refunds:** refund the payment in Stripe. That also cancels the certificate if
+  it hasn't been used, or the session, and gives back the coupon. Cancelling in
+  the admin doesn't refund anything.
 - **Trying it out:** with a test key (`sk_test_…`) only a signed-in admin can
   pay, and only Stripe's test cards work.
 

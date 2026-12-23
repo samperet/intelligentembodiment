@@ -49,7 +49,7 @@ export async function POST(request: Request) {
     return failed(
       err,
       "booking error",
-      "We couldn’t complete your booking, and you haven’t been charged. Please try again, or call or text to book directly.",
+      "We couldn’t complete your booking. Please try again, or call or text to book directly.",
     );
   }
 }

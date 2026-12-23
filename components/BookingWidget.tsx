@@ -438,7 +438,7 @@ export function BookingWidget({
                 <h3 className="mb-4 text-center font-serif text-[26px] text-ink-900">
                   Massage Therapy
                 </h3>
-                {massages.length > 0 && !canPay ? (
+                {massages.some((s) => s.prepaid) && !canPay ? (
                   <p className="rounded-lg bg-sand px-5 py-3.5 text-center font-sans text-[17px] leading-[1.6] text-ink-600">
                     To book a massage, please call or text{" "}
                     <a href={site.phoneHref} className="whitespace-nowrap text-copper-800 underline">
@@ -479,9 +479,11 @@ export function BookingWidget({
                         </button>
                       );
                     })}
-                    <p className="text-center font-sans text-[17px] text-ink-500">
-                      Paid online when you book.
-                    </p>
+                    {massages.some((s) => s.prepaid) && (
+                      <p className="text-center font-sans text-[17px] text-ink-500">
+                        Paid online when you book.
+                      </p>
+                    )}
                   </div>
                 )}
               </section>

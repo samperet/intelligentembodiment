@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { Payments } from "@/lib/payments";
+import { services } from "@/lib/site";
 import { adminApi } from "./AdminKit";
 
 type Status = { payments: Payments; problem?: string };
@@ -82,8 +83,9 @@ export function PaymentsNote({
   );
 }
 
-/** Massages are paid for as they're booked, so they need payments to work. */
+/** When massages are paid for as they're booked, they need payments to work. */
 export function MassagePaymentsNote() {
+  if (!services.some((s) => s.category === "massage" && s.prepaid)) return null;
   return (
     <PaymentsNote
       closed="Massages can’t be booked online right now, because they’re paid for when they’re booked."

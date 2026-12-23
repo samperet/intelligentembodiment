@@ -35,7 +35,7 @@ export type Service = {
   price: number;
   blurb: string;
   category: ServiceCategory;
-  /** Paid for online when it's booked, rather than afterwards. */
+  /** Set to have it paid for online as it's booked, rather than afterwards. */
   prepaid?: boolean;
 };
 
@@ -48,7 +48,6 @@ export const services: Service[] = [
     durationMinutes: 60,
     price: 150,
     category: "massage",
-    prepaid: true,
     blurb:
       "Integrative bodywork, craniosacral, polarity, and intuitive touch to release tension and restore ease.",
   },
