@@ -87,6 +87,8 @@ export function giftServices(
 // The IANA timezone the practice operates in. All slots are generated and
 // stored against this zone regardless of where the visitor is browsing from.
 export const TIMEZONE = "America/New_York";
+// What clients are told it is: "2:00 PM Eastern time".
+export const TIMEZONE_NAME = "Eastern";
 
 // Days of week bookable (0 = Sunday … 6 = Saturday). Default: Tue–Sat.
 export const AVAILABLE_WEEKDAYS = [2, 3, 4, 5, 6];

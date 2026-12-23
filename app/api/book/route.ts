@@ -10,7 +10,7 @@ import { originOf } from "@/lib/stripe";
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
-// POST { serviceId, start, name, email, phone, notes?, code?, source?, by? }
+// POST { serviceId, start, name, email, phone, timeZone?, notes?, code?, source?, by? }
 // `code` is a coupon or a gift certificate; `by` is the browser's own random name.
 export async function POST(request: Request) {
   let body: any;
@@ -38,7 +38,7 @@ export async function POST(request: Request) {
     const service = getService(booking.serviceId)!;
     return NextResponse.json({
       ok: true,
-      when: whenLabel(booking.start),
+      when: whenLabel(booking.start, booking.timeZone),
       service: service.name,
       gift: booking.gift,
       cost: costOf(booking),

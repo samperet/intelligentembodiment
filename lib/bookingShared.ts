@@ -1,6 +1,7 @@
 // Bookings: the parts shared by the browser and the server.
 import { dollars } from "./money";
-import { TIMEZONE, getService, site } from "./site";
+import { TIMEZONE, TIMEZONE_NAME, getService, site } from "./site";
+import { dayInTimeZone, formatInTimeZone } from "./time";
 
 /** A session booked on the website, or a time held while someone pays for one. */
 export type Booking = {
@@ -10,6 +11,7 @@ export type Booking = {
   name: string;
   email: string;
   phone: string;
+  timeZone?: string; // where they are ("Asia/Tokyo"), for a call
   notes?: string; // only kept until Mackensie has been sent them
   source?: string; // the campaign that brought them
   price: number; // dollars, after any coupon
@@ -60,12 +62,45 @@ export function cancellationPolicy({ gift, price, prepaid }: Cost): string {
     : site.cancellationPolicy;
 }
 
-/** "Thursday, December 31 at 10:00 AM" */
-export function whenLabel(start: string | Date): string {
-  const at = (options: Intl.DateTimeFormatOptions) =>
-    new Date(start).toLocaleString("en-US", { timeZone: TIMEZONE, ...options });
-  return `${at({ weekday: "long", month: "long", day: "numeric" })} at ${at({ hour: "numeric", minute: "2-digit" })}`;
+const clock = (at: Date, timeZone: string) =>
+  formatInTimeZone(at, timeZone, { hour: "numeric", minute: "2-digit" });
+
+const longDay = (at: Date, timeZone: string) =>
+  formatInTimeZone(at, timeZone, { weekday: "long", month: "long", day: "numeric" });
+
+/**
+ * "Thursday, December 31 at 2:00 PM Eastern time". For a call, `timeZone` is
+ * where the client is, and their own time follows: "(11:00 AM your time)".
+ */
+export function whenLabel(start: string | Date, timeZone?: string): string {
+  const at = new Date(start);
+  const yours = yourTime(at, timeZone);
+  return `${longDay(at, TIMEZONE)} at ${clock(at, TIMEZONE)} ${TIMEZONE_NAME} time${yours ? ` (${yours})` : ""}`;
 }
+
+/**
+ * When a call starts by the client's own clock: "11:00 AM your time", or "Friday,
+ * January 1 at 4:00 AM your time" if it's another day there ("Fri 4:00 AM your
+ * time" if `brief`). Undefined if their clock says the same as ours.
+ */
+export function yourTime(
+  start: string | Date,
+  timeZone: string | undefined,
+  { brief = false } = {},
+): string | undefined {
+  if (!timeZone) return undefined;
+  const at = new Date(start);
+  const time = `${clock(at, timeZone)} your time`;
+  if (dayInTimeZone(at, timeZone) !== dayInTimeZone(at, TIMEZONE)) {
+    return brief
+      ? `${formatInTimeZone(at, timeZone, { weekday: "short" })} ${time}`
+      : `${longDay(at, timeZone)} at ${time}`;
+  }
+  return clock(at, timeZone) === clock(at, TIMEZONE) ? undefined : time;
+}
+
+/** For pages and HTML emails, so that no line ends between "2:00" and "PM". */
+export const unbroken = (label: string) => label.replace(/ (?=[AP]M\b)/g, "\u00a0");
 
 export const endOf = (b: Pick<Booking, "serviceId" | "start">) =>
   new Date(Date.parse(b.start) + (getService(b.serviceId)?.durationMinutes ?? 0) * 60_000);

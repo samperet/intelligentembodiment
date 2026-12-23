@@ -38,6 +38,7 @@ import { sendPushToAdmins } from "./push";
 import { getBookingSettings } from "./r2";
 import { getService, isServiceBookable, site, type Service } from "./site";
 import { closeCheckout, openCheckout, paymentPage, readCheckout } from "./stripe";
+import { knownTimeZone } from "./time";
 import { browserToken, checkedEmail, line, paragraphs } from "./typed";
 
 /** Where Stripe sends clients once they've paid. */
@@ -115,6 +116,8 @@ export async function book(
     id: randomUUID(),
     serviceId: service.id,
     ...details,
+    // A call reaches them where they are. A massage is always in Vermont.
+    timeZone: service.category === "phone" ? knownTimeZone(input.timeZone) : undefined,
     price,
     coupon: coupon?.code,
     off: off || undefined,
@@ -378,7 +381,15 @@ async function confirmBooking(b: Booking, clash = false): Promise<Booking> {
     b.confirmed ||
       sendEmail({
         to: [b.email],
-        ...bookingClientEmail({ name: b.name, service: service.name, cost, when, where, byPhone }),
+        ...bookingClientEmail({
+          name: b.name,
+          service: service.name,
+          cost,
+          start: b.start,
+          timeZone: b.timeZone,
+          where,
+          byPhone,
+        }),
         icsContent,
         replyTo: site.email,
       }),

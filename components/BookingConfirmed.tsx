@@ -1,4 +1,4 @@
-import { costLabel, type Cost } from "@/lib/bookingShared";
+import { costLabel, unbroken, type Cost } from "@/lib/bookingShared";
 
 /** "You're booked", in the booking pop-up and on the page people come back to after paying. */
 export function BookingConfirmed({
@@ -40,7 +40,7 @@ export function BookingConfirmed({
       </div>
       <Title className="mt-5 font-serif text-[32px] text-ink-900">You’re booked</Title>
       <p className="mt-3 text-balance font-sans text-[19px] leading-[1.65] text-ink-500">
-        Your <strong>{service}</strong> is confirmed for <strong>{when}</strong>.{" "}
+        Your <strong>{service}</strong> is confirmed for <strong>{unbroken(when)}</strong>.{" "}
         {settled}
       </p>
       <p className="mt-2 text-balance break-words font-sans text-[18px] leading-[1.65] text-ink-500">

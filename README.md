@@ -42,6 +42,9 @@ calendar. Add the Google credentials below to make bookings live.
    - creates the calendar event and invites the client,
    - optionally emails a confirmation with an `.ics` attachment.
 
+Every date and time is Eastern, and says so. A consult is by phone, so someone
+elsewhere also sees it by their own clock: "2:00 PM Eastern, 11:00 AM your time".
+
 All availability logic and business details live in **`lib/site.ts`** — edit
 prices, hours, buffer, timezone, and bookable weekdays there.
 

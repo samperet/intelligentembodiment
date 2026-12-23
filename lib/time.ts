@@ -72,17 +72,29 @@ export function formatInTimeZone(
 
 /** The date an instant falls on in `timeZone`, as YYYY-MM-DD. */
 export function dayInTimeZone(date: Date, timeZone: string): string {
-  const parts = new Intl.DateTimeFormat("en-CA", {
+  const parts = new Intl.DateTimeFormat("en-US", {
     timeZone,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-  }).format(date);
-  return parts; // en-CA yields YYYY-MM-DD
+  }).formatToParts(date);
+  // No locale can be counted on to write it this way: en-CA doesn't in Chrome 110.
+  const part = (type: string) => parts.find((p) => p.type === type)!.value;
+  return `${part("year")}-${part("month")}-${part("day")}`;
 }
 
 /** Today's date in the practice timezone, as YYYY-MM-DD. */
 export const todayInTimeZone = (timeZone: string) => dayInTimeZone(new Date(), timeZone);
+
+/** A timezone as browsers name it ("Asia/Tokyo"), or undefined if it isn't one we can tell the time in. */
+export function knownTimeZone(name: unknown): string | undefined {
+  if (typeof name !== "string" || !name) return undefined;
+  try {
+    return new Intl.DateTimeFormat("en-US", { timeZone: name }).resolvedOptions().timeZone;
+  } catch {
+    return undefined;
+  }
+}
 
 /** Parse a YYYY-MM-DD string into its numeric parts. */
 export function parseISODate(dateStr: string): {

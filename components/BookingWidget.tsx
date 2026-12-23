@@ -1,19 +1,22 @@
 "use client";
 
-import { useState, useCallback, useEffect, useRef } from "react";
+import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import {
   services,
   isServiceBookable,
   AVAILABLE_WEEKDAYS,
   BOOKING_WINDOW_DAYS,
+  TIMEZONE,
+  TIMEZONE_NAME,
   site,
   type Service,
 } from "@/lib/site";
-import { cancellationPolicy, costLabel, type Cost } from "@/lib/bookingShared";
+import { cancellationPolicy, costLabel, whenLabel, yourTime, type Cost } from "@/lib/bookingShared";
 import { browserId } from "@/lib/browserId";
 import { dollars } from "@/lib/money";
 import { normalizeCell } from "@/lib/phone";
+import { knownTimeZone, parseISODate, todayInTimeZone } from "@/lib/time";
 import { BookingConfirmed } from "./BookingConfirmed";
 import { CodeField, useCode } from "./CodeField";
 import { forgetDraft, readDraft, saveDraft } from "./Draft";
@@ -44,10 +47,10 @@ function ymd(d: Date): string {
   return `${y}-${m}-${day}`;
 }
 
+/** Today in Vermont: the calendar's days are the practice's, wherever the visitor is. */
 function startOfToday(): Date {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  return d;
+  const { year, month, day } = parseISODate(todayInTimeZone(TIMEZONE))!;
+  return new Date(year, month - 1, day);
 }
 
 export function BookingWidget({
@@ -159,6 +162,20 @@ export function BookingWidget({
     prepaid: service?.prepaid,
   };
   const payFirst = Boolean(service?.prepaid && !cost.gift && cost.price);
+
+  // Consults are by phone, so people elsewhere also see each time by their own clock.
+  const timeZone =
+    service?.category === "phone"
+      ? knownTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone)
+      : undefined;
+  const theirTimes = useMemo(
+    () => slots.map((slot) => yourTime(slot.start, timeZone, { brief: true })),
+    [slots, timeZone],
+  );
+  // On a phone these fit two to a row, unless they name another day ("Fri 4:00 AM your time").
+  const widest = Math.max(0, ...theirTimes.map((theirs) => theirs?.length ?? 0));
+  const roomy = widest > "10:00 AM your time".length;
+  const theirTime = selectedSlot && yourTime(selectedSlot.start, timeZone);
 
   /** Show a day's times. With `keep`, they'd already picked that one. */
   const loadSlots = useCallback(async (date: string, serviceId: string, keep?: string) => {
@@ -290,6 +307,7 @@ export function BookingWidget({
         body: JSON.stringify({
           serviceId: service.id,
           start: selectedSlot.start,
+          timeZone,
           ...form,
           // As typed: one that isn't accepted stops the booking and says why.
           code: certificate?.code ?? (code.typed?.trim() || undefined),
@@ -547,7 +565,7 @@ export function BookingWidget({
                       />
                       <div>
                         <p className="mb-3 font-sans text-[17px] font-medium uppercase tracking-[0.16em] text-ink-500">
-                          {selectedDate ? "Available times" : "Select a date"}
+                          {selectedDate ? `Available times (${TIMEZONE_NAME})` : "Select a date"}
                         </p>
                         {slotsLoading && (
                           <p className="font-sans text-[18px] text-ink-400">Loading times…</p>
@@ -566,9 +584,18 @@ export function BookingWidget({
                             .
                           </p>
                         )}
-                        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-                          {slots.map((slot) => {
+                        <div
+                          className={`grid gap-2 ${
+                            !widest
+                              ? "grid-cols-3 sm:grid-cols-4"
+                              : roomy
+                                ? "grid-cols-[repeat(auto-fill,minmax(11.5rem,1fr))]"
+                                : "grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))]"
+                          }`}
+                        >
+                          {slots.map((slot, i) => {
                             const active = selectedSlot?.start === slot.start;
+                            const theirs = theirTimes[i];
                             return (
                               <button
                                 key={slot.start}
@@ -580,7 +607,16 @@ export function BookingWidget({
                                     : "border-copper-300 bg-copper-50 text-ink-700 hover:border-copper-700 hover:bg-copper-100"
                                 }`}
                               >
-                                {slot.label}
+                                {theirs ? (
+                                  <span className="flex flex-wrap items-baseline justify-center gap-x-2 leading-[1.3]">
+                                    <span>
+                                      {slot.label} {TIMEZONE_NAME}
+                                    </span>{" "}
+                                    <span className="text-[15px]">{theirs}</span>
+                                  </span>
+                                ) : (
+                                  slot.label
+                                )}
                               </button>
                             );
                           })}
@@ -621,15 +657,13 @@ export function BookingWidget({
                             <CodeField code={code} question="Have a coupon or gift certificate?" />
                           )}
 
-                          <div className="mt-2 rounded-lg border border-copper-200 bg-paper-2 p-4 font-sans text-[18px] text-ink-700">
-                            <strong className="text-ink-900">{service.name}</strong> ·{" "}
-                            {cost.gift ? "covered by your gift certificate" : costLabel(cost)} ·{" "}
-                            {selectedSlot.label},{" "}
-                            {new Date(selectedSlot.start).toLocaleDateString(undefined, {
-                              weekday: "long",
-                              month: "long",
-                              day: "numeric",
-                            })}
+                          <div className="mt-2 space-y-1.5 text-balance rounded-lg border border-copper-200 bg-paper-2 p-4 font-sans text-[18px] leading-[1.4] text-ink-700">
+                            <p>
+                              <strong className="text-ink-900">{service.name}</strong> ·{" "}
+                              {cost.gift ? "covered by your gift certificate" : costLabel(cost)}
+                            </p>
+                            <p>{whenLabel(selectedSlot.start)}</p>
+                            {theirTime && <p>{theirTime}</p>}
                           </div>
 
                           {error && (

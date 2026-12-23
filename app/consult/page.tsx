@@ -72,7 +72,7 @@ export default function ConsultLandingPage() {
     },
     {
       q: "How does this work over the phone?",
-      a: "Medical intuition doesn't rely on touch. Mackensie works through conversation and intuitive perception, so you can join from wherever you are. Times are shown in Eastern time.",
+      a: "Medical intuition doesn't rely on touch. Mackensie works through conversation and intuitive perception, so you can join from wherever you are. Times are shown in Eastern time, and in your own if it's different.",
     },
     {
       q: "Do I need to prepare anything?",

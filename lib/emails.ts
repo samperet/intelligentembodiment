@@ -5,7 +5,14 @@
 // html, text }.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { cancellationPolicy, costLabel, type Cost } from "./bookingShared";
+import {
+  cancellationPolicy,
+  costLabel,
+  unbroken,
+  whenLabel,
+  yourTime,
+  type Cost,
+} from "./bookingShared";
 import type { GiftPurchase } from "./giftShared";
 import { site, type Service } from "./site";
 
@@ -108,7 +115,9 @@ export function bookingClientEmail(o: {
   name: string;
   service: string;
   cost: Cost;
-  when: string;
+  start: string;
+  /** Where they are, for a call, so it can say when it is by their own clock. */
+  timeZone?: string;
   where: string;
   /** A phone consult, so the greeting can't mention the massage table. */
   byPhone: boolean;
@@ -118,26 +127,29 @@ export function bookingClientEmail(o: {
     : `${o.cost.prepaid ? "Paid " : ""}${costLabel(o.cost)}`;
   const policy = cancellationPolicy(o.cost);
   const lookForward = o.byPhone ? "speaking with you" : "meeting you on the table";
+  const eastern = whenLabel(o.start);
+  const yours = yourTime(o.start, o.timeZone);
+  const when = whenLabel(o.start, o.timeZone); // both
   const inner = `
     <p style="${P}text-align:center;margin:0 0 24px;">Dear ${esc(firstName(o.name))}, thank you for booking. I look forward to ${lookForward}.</p>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid ${BORDER};border-bottom:1px solid ${BORDER};margin:0 0 22px;">
       ${detailRow("Session", `${esc(o.service)} &nbsp;&middot;&nbsp; ${esc(cost)}`)}
-      ${detailRow("When", esc(o.when))}
+      ${detailRow("When", `${esc(unbroken(eastern))}${yours ? `<div style="margin-top:6px;">${esc(unbroken(yours))}</div>` : ""}`)}
       ${detailRow("Where", esc(o.where))}
     </table>
     <p style="${P}text-align:center;margin:0 0 14px;">A calendar invitation is attached. Need to change your time? Simply reply to this email or call ${site.phone}.</p>
     <p style="${P}text-align:center;margin:0;">${esc(policy)}</p>
     ${signature()}`;
   return {
-    subject: `Confirmed: ${o.service} on ${o.when}`,
+    subject: `Confirmed: ${o.service} on ${eastern}`,
     html: shell({
-      preheader: `Your ${o.service} is confirmed for ${o.when}.`,
+      preheader: `Your ${o.service} is confirmed for ${when}.`,
       heading: "You’re booked",
       inner,
     }),
     text: `Dear ${firstName(o.name)},
 
-Thank you for booking. Your ${o.service} (${cost}) is confirmed for ${o.when}. Where: ${o.where}.
+Thank you for booking. Your ${o.service} (${cost}) is confirmed for ${when}. Where: ${o.where}.
 
 A calendar invitation is attached. To reschedule, reply to this email or call ${site.phone}.
 

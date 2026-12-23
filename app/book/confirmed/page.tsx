@@ -50,7 +50,7 @@ export default async function BookingConfirmedPage({
 
   const { booking } = order;
   const service = getService(booking.serviceId)!;
-  const when = whenLabel(booking.start);
+  const when = whenLabel(booking.start, booking.timeZone);
   const another = (
     <Link href="/book" className="btn btn-secondary btn-md mt-8">
       Book a session
