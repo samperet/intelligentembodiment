@@ -12,13 +12,17 @@ export function adminToken(): string | null {
   return createHash("sha256").update(`ie:${pw}`).digest("hex");
 }
 
-/** True when the request carries a valid admin session cookie. */
-export function isAdminRequest(request: Request): boolean {
+/** True when a Cookie header carries a valid admin session. */
+export function isAdminCookie(cookie: string | null): boolean {
   const token = adminToken();
   if (!token) return false;
-  const cookie = request.headers.get("cookie") || "";
-  const m = cookie.match(/(?:^|;\s*)ie_admin=([^;]+)/);
+  const m = (cookie || "").match(/(?:^|;\s*)ie_admin=([^;]+)/);
   return Boolean(m && m[1] === token);
+}
+
+/** True when the request carries a valid admin session cookie. */
+export function isAdminRequest(request: Request): boolean {
+  return isAdminCookie(request.headers.get("cookie"));
 }
 
 /** True if `value` is (or ends with) the admin password — powers both the

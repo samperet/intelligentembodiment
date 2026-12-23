@@ -13,6 +13,9 @@ export const site = {
   // Shown publicly. The street address is kept server-side (lib/office.ts).
   town: "Shelburne, VT",
   url: "https://intelligentembodiment.com",
+  // Where the site actually answers. The address above redirects here, which
+  // Stripe and some email programs won't follow.
+  origin: "https://www.intelligentembodiment.com",
   description:
     "Intuitive massage therapy with Mackensie Grant in Shelburne, VT. Bodywork that addresses physical tension and its deeper roots.",
   // Follow-up calls after the initial consult, booked as the client wishes.
@@ -71,6 +74,13 @@ export function isServiceBookable(
   return service.category === "phone"
     ? settings.acceptingPhone
     : settings.acceptingMassage;
+}
+
+/** The sessions that can be bought as a gift: those open for booking. */
+export function giftServices(
+  settings: Pick<BookingSettings, "acceptingMassage" | "acceptingPhone">,
+): Service[] {
+  return services.filter((s) => isServiceBookable(s, settings));
 }
 
 // ── Booking availability ─────────────────────────────────────────────────────

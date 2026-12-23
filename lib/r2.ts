@@ -56,11 +56,17 @@ function objectUrl(key: string): string {
   return `${BASE}/accounts/${c.account}/r2/buckets/${c.bucket}/objects/${encoded}`;
 }
 
-async function getJson<T>(key: string): Promise<T | null> {
-  const res = await fetch(objectUrl(key), {
+// While a page is being drawn, Next answers a repeated read from memory, which
+// would hide a change just made. A signal of its own keeps each read fresh.
+const read = (key: string) =>
+  fetch(objectUrl(key), {
     headers: { Authorization: `Bearer ${cfg().token}` },
     cache: "no-store",
+    signal: new AbortController().signal,
   });
+
+async function getJson<T>(key: string): Promise<T | null> {
+  const res = await read(key);
   if (res.status === 404) return null;
   if (!res.ok) {
     const t = await res.text().catch(() => "");
@@ -321,10 +327,7 @@ export async function putObject(
 }
 
 export async function getObject(key: string): Promise<ArrayBuffer | null> {
-  const res = await fetch(objectUrl(key), {
-    headers: { Authorization: `Bearer ${cfg().token}` },
-    cache: "no-store",
-  });
+  const res = await read(key);
   if (res.status === 404) return null;
   if (!res.ok) {
     const t = await res.text().catch(() => "");

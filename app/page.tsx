@@ -6,6 +6,7 @@ import { TestimonialCarousel } from "@/components/TestimonialCarousel";
 import { Suspense } from "react";
 import { BookingWidget } from "@/components/BookingWidget";
 import { OfficeLocation } from "@/components/OfficeLocation";
+import { giftSales } from "@/lib/giftSales";
 import { site } from "@/lib/site";
 import { getStats } from "@/lib/content";
 
@@ -139,6 +140,39 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* ── Gift certificates, while they're on sale ─────────────────────── */}
+      {giftSales() === "on" && (
+        <section id="gift" className="ie-section px-6">
+          <div className="mx-auto grid max-w-[1040px] items-center gap-[clamp(28px,5vw,64px)] text-center md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:text-left">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/imagery/gift-certificate.jpg"
+              alt="A gift certificate for one massage session, made out to someone you love."
+              width={1600}
+              height={887}
+              loading="lazy"
+              className="h-auto w-full rounded-[18px] shadow-md"
+            />
+            <div>
+              <h2
+                className="text-balance font-serif text-ink-900"
+                style={{ fontSize: "clamp(30px,4vw,46px)", lineHeight: 1.1 }}
+              >
+                Give someone a session
+              </h2>
+              <p className="mt-5 font-sans text-[20px] leading-[1.75] text-ink-500">
+                A gift certificate for a massage or a medical intuition consult,
+                emailed right away with a note from you. They choose the day and
+                time.
+              </p>
+              <Link href="/gift" className="btn btn-secondary btn-md mt-8">
+                Give a gift certificate
+              </Link>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* ── The office: photo, map, directions ────────────────────────────── */}
       <OfficeLocation />

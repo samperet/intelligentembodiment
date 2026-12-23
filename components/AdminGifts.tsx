@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { giftCertificate } from "@/lib/emails";
 import { GIFT_MESSAGE_MAX, giftStage, type Gift, type GiftStage } from "@/lib/giftShared";
-import { TIMEZONE, getService, services } from "@/lib/site";
+import { TIMEZONE, getService, services, site } from "@/lib/site";
 
 const BLANK = { serviceId: services[0].id, toName: "", toEmail: "", fromName: "", message: "" };
 
@@ -41,6 +41,7 @@ const STAGES: { id: GiftStage; label: string; pill: string }[] = [
 export function AdminGifts() {
   const [gifts, setGifts] = useState<Gift[] | null>(null);
   const [setup, setSetup] = useState({ r2Configured: true, emailConfigured: true });
+  const [sales, setSales] = useState<Sales | null>(null);
   const [form, setForm] = useState(BLANK);
   const [creating, setCreating] = useState(false);
   const [resend, setResend] = useState<{ code: string; toEmail: string } | null>(null);
@@ -66,6 +67,9 @@ export function AdminGifts() {
         setGifts([]);
         setMsg({ ok: false, text: e.message });
       });
+    api({ action: "sales" })
+      .then(setSales)
+      .catch(() => {}); // the list says what's wrong
   }, []);
 
   /** Run an admin action, then show the fresh list. */
@@ -161,6 +165,8 @@ export function AdminGifts() {
           </div>
         ))}
       </dl>
+
+      {sales && <OnlineSales {...sales} gifts={gifts} />}
 
       {msg && (
         <p
@@ -305,6 +311,28 @@ export function AdminGifts() {
                 {g.fromName ? ` · from ${g.fromName}` : ""}
               </p>
 
+              {g.purchase && (
+                <p className="mt-2 break-words font-sans text-[16px] leading-[1.55] text-ink-700">
+                  {g.purchase.test ? "Test purchase, no money taken," : `Paid $${g.purchase.amount} online`}{" "}
+                  on {day(g.created)} by {g.purchase.name} ·{" "}
+                  <a href={`mailto:${g.purchase.email}`} className="underline">
+                    {g.purchase.email}
+                  </a>{" "}
+                  ·{" "}
+                  <a
+                    href={`https://dashboard.stripe.com/${g.purchase.test ? "test/" : ""}payments/${g.purchase.payment}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="whitespace-nowrap underline"
+                  >
+                    See payment
+                  </a>
+                  {g.purchase.refunded && (
+                    <strong className="block">Refunded {day(g.purchase.refunded)}</strong>
+                  )}
+                </p>
+              )}
+
               {g.use && (
                 <p className="mt-2 break-words rounded-lg bg-paper px-3.5 py-2.5 font-sans text-[16px] leading-[1.55] text-ink-700">
                   {g.use.online && g.use.start ? (
@@ -388,7 +416,16 @@ export function AdminGifts() {
                       <button
                         type="button"
                         disabled={busy}
-                        onClick={() => run({ action: "cancel", code: g.code })}
+                        onClick={() => {
+                          if (
+                            !g.purchase ||
+                            window.confirm(
+                              `Cancel ${g.toName}’s certificate? This doesn’t give the money back. To do both, refund the payment in Stripe instead, and the certificate is cancelled for you.`,
+                            )
+                          ) {
+                            void run({ action: "cancel", code: g.code });
+                          }
+                        }}
                         className={ACTION}
                       >
                         Cancel
@@ -400,12 +437,16 @@ export function AdminGifts() {
                       type="button"
                       disabled={busy}
                       onClick={() => {
-                        // Their appointment isn't touched, so say so first.
+                        // Their appointment isn't touched, and a refund stays
+                        // refunded, so say so first.
+                        const but = [
+                          g.purchase?.refunded && "The payment was refunded.",
+                          s.id === "booked" &&
+                            "This doesn’t cancel the appointment; remove that from your calendar yourself.",
+                        ].filter(Boolean);
                         if (
-                          s.id !== "booked" ||
-                          window.confirm(
-                            `Make ${g.toName}’s certificate usable again? This doesn’t cancel the appointment; remove that from your calendar yourself.`,
-                          )
+                          but.length === 0 ||
+                          window.confirm(`Make ${g.toName}’s certificate usable again? ${but.join(" ")}`)
                         ) {
                           void run({ action: "restore", code: g.code });
                         }
@@ -415,7 +456,7 @@ export function AdminGifts() {
                       Make usable again
                     </button>
                   )}
-                  {s.id === "cancelled" && (
+                  {s.id === "cancelled" && (!g.purchase || g.purchase.test) && (
                     <button
                       type="button"
                       disabled={busy}
@@ -435,6 +476,58 @@ export function AdminGifts() {
           )),
         )}
       </ul>
+    </div>
+  );
+}
+
+type Sales = { sales: "on" | "test" | "off"; problem?: string };
+
+/** Whether people can buy certificates on the website, and what to do if not. */
+function OnlineSales({ sales, problem, gifts }: Sales & { gifts: Gift[] }) {
+  const page = (
+    <a href="/gift" target="_blank" rel="noreferrer" className="whitespace-nowrap underline underline-offset-4">
+      {new URL(site.url).host}/gift
+    </a>
+  );
+  const key = <code className="whitespace-nowrap text-[15px]">STRIPE_SECRET_KEY</code>;
+  const sold = gifts.flatMap(({ purchase: p }) => (p && !p.test && !p.refunded ? p.amount : []));
+
+  return (
+    <div
+      className={`rounded-lg px-4 py-3 font-sans text-[16px] leading-[1.6] ${
+        problem ? "bg-copper-50 text-copper-900" : sales === "on" ? "bg-sage-bg text-ink-700" : "bg-sand text-ink-700"
+      }`}
+    >
+      {problem ? (
+        <p>
+          <strong>People can’t buy certificates online right now.</strong> {problem}
+        </p>
+      ) : sales === "on" ? (
+        <p>
+          <strong>On sale online</strong> at {page}.{" "}
+          {sold.length > 0 && `${sold.length} sold so far, for $${sold.reduce((a, b) => a + b, 0)}.`}
+        </p>
+      ) : sales === "test" ? (
+        <p>
+          <strong>Stripe is in test mode.</strong> Only you can open {page}, while
+          you’re signed in here. To start selling, change {key} in Vercel to the
+          key that starts with sk_live_, then redeploy.
+        </p>
+      ) : (
+        <p>
+          <strong>Online sales are off.</strong> To let people buy certificates on
+          the website, copy your secret key from{" "}
+          <a
+            href="https://dashboard.stripe.com/apikeys"
+            target="_blank"
+            rel="noreferrer"
+            className="underline underline-offset-4"
+          >
+            Stripe
+          </a>
+          , add it in Vercel as {key}, then redeploy.
+        </p>
+      )}
     </div>
   );
 }

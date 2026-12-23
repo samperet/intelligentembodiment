@@ -55,6 +55,30 @@ is unused, booked (by whom, and for when), used, or cancelled.
 They're stored privately in R2 (`gifts/certificates.json`), so the R2 variables
 are required. Emailing them needs Resend; without it, copy the link instead.
 
+### Selling them online (Stripe)
+
+With `STRIPE_SECRET_KEY` set, anyone can buy one at `/gift`: they fill in the
+details, pay on Stripe's own page, and the certificate is emailed right away.
+The buyer gets a confirmation, Mackensie gets a notice, and the admin shows who
+bought it with a link to the payment. The home page and footer link to `/gift`
+while it's on sale.
+
+- **Set up:** copy the secret key (`sk_live_…`) from
+  [Stripe](https://dashboard.stripe.com/apikeys) into Vercel as
+  `STRIPE_SECRET_KEY`, then redeploy. **Admin → Gift Certificates** then says
+  whether sales are on, or what Stripe objected to.
+- **Webhook:** none to add by hand. The live site registers
+  `/api/stripe/webhook` with Stripe itself, so a certificate is still sent if
+  the buyer closes the page after paying.
+- **Refunds:** refund the payment in Stripe, and an unused certificate is
+  cancelled. Cancelling in the admin doesn't refund anything.
+- **Trying it out:** with a test key (`sk_test_…`) only a signed-in admin can
+  open the shop, and only Stripe's test cards work.
+- **What's for sale:** the sessions open for booking, at the prices in
+  `lib/site.ts`. Pausing a session's bookings pauses its certificates too.
+- Bought certificates carry their issue date and "No expiration date", which
+  [Vermont asks for](https://legislature.vermont.gov/statutes/section/08/081/02702).
+
 ---
 
 ## Setup: Google Calendar sync
@@ -139,9 +163,13 @@ app/
   layout.tsx              Root layout, fonts, nav/footer
   page.tsx                Home (hero, sessions, about, CTA)
   book/page.tsx           Booking page
+  gift/page.tsx           Buy a gift certificate
+  gift/thank-you/page.tsx Where Stripe sends the buyer after paying
   gift/[code]/page.tsx    A recipient's gift certificate
   api/availability/route.ts   GET open slots for a date + session
   api/book/route.ts           POST to create the booking
+  api/gift/checkout/route.ts  POST to start paying for a gift certificate
+  api/stripe/webhook/route.ts Stripe's payment and refund notices
 components/
   BookingWidget.tsx       Client booking flow (session → date/time → details)
   Nav.tsx, Footer.tsx, Mandala.tsx
@@ -153,4 +181,5 @@ lib/
   ics.ts                  .ics invite builder
   email.ts                Optional Resend confirmations
   gifts.ts                Gift certificates (create, email, redeem)
+  giftShop.ts             Selling them through Stripe
 ```

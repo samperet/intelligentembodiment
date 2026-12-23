@@ -11,6 +11,7 @@ export function GiftCertificate({
   fromName,
   code,
   stamp,
+  issued,
   titleAs: Title = "h2",
 }: {
   service: Pick<Service, "name" | "category">;
@@ -19,6 +20,8 @@ export function GiftCertificate({
   code: string;
   /** Stamped on it once it's spoken for, e.g. "Booked". */
   stamp?: string;
+  /** The date, on one that was bought: Vermont asks for it (8 V.S.A. § 2702). */
+  issued?: string;
   /** "h1" where the certificate is what the page is about. */
   titleAs?: "h1" | "h2";
 }) {
@@ -102,6 +105,14 @@ export function GiftCertificate({
         {!stamp && (
           <p className="mt-3 hidden font-sans text-[15px] leading-[1.6] text-indigo-100/90 sm:block">
             Book at {new URL(site.url).host}/gift/{code} &nbsp;·&nbsp; {site.phone}
+          </p>
+        )}
+        {issued && (
+          <p className="mt-5 font-sans text-[15px] leading-[1.6] text-indigo-100/90 sm:mt-0">
+            Issued {issued}
+            <span className="hidden sm:inline"> &nbsp;·&nbsp; </span>
+            <br className="sm:hidden" />
+            No expiration date
           </p>
         )}
       </div>

@@ -5,11 +5,10 @@
 // html, text }.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import type { GiftPurchase } from "./giftShared";
 import { site, type Service } from "./site";
 
-// Direct (non-redirecting) asset host so email clients render the image.
-// The apex domain 308-redirects, which some clients won't follow for images.
-const HOST = "https://www.intelligentembodiment.com";
+const HOST = site.origin;
 const MANDALA = `${HOST}/mandala.png`;
 
 // Palette (from the design system)
@@ -269,6 +268,8 @@ export function giftEmail(o: {
   message?: string;
   code: string;
   service: Pick<Service, "name" | "category">;
+  /** The date on a certificate that was bought. */
+  issued?: string;
 }): Email {
   const url = `${HOST}/gift/${o.code}`;
   const service = o.service.name;
@@ -281,7 +282,7 @@ export function giftEmail(o: {
     <p style="${P}text-align:center;font-size:17px;margin:0 0 14px;">Dear ${esc(o.toName)}, ${esc(opening)}</p>
     <p style="${P}text-align:center;font-size:17px;margin:0 0 26px;">${how}</p>
     <table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto 26px;border-collapse:separate;"><tr><td bgcolor="${COPPER}" style="background:${COPPER};border-radius:999px;"><a href="${url}" style="display:inline-block;padding:17px 34px;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase;color:#FFFFFF;text-decoration:none;">Book your session</a></td></tr></table>
-    <p style="${P}text-align:center;margin:0;">Prefer to arrange it by phone? Call or text <a href="${site.phoneHref}" style="color:${COPPER};white-space:nowrap;">${site.phone}</a>, or simply reply to this email. You can also <a href="${url}" style="color:${COPPER};">view or print your certificate</a>.</p>
+    <p style="${P}text-align:center;margin:0;">Prefer to arrange it by phone? Call or text <a href="${site.phoneHref}" style="color:${COPPER};white-space:nowrap;">${site.phone}</a>, or simply reply to this email. You can also <a href="${url}" style="color:${COPPER};">view or print your certificate</a>.${o.issued ? ` It was issued ${o.issued} and has no expiration date.` : ""}</p>
     ${signature()}`;
   return {
     subject: o.fromName
@@ -305,10 +306,107 @@ ${how}
 Book your session: ${url}
 
 Prefer to arrange it by phone? Call or text ${site.phone}, or simply reply to this email.
+${o.issued ? `\nIssued ${o.issued}. It has no expiration date.\n` : ""}
+With care,
+Mackensie Satya Priya
+Intelligent Embodiment`,
+  };
+}
+
+// ── Gift certificate bought on the website: to the buyer, and to Mackensie ───
+type GiftSale = {
+  toName: string;
+  toEmail: string;
+  fromName?: string;
+  message?: string;
+  code: string;
+  service: Pick<Service, "name">;
+  issued: string;
+  purchase: GiftPurchase;
+  /** Whether the certificate itself has been emailed. */
+  delivered: boolean;
+};
+
+export function giftBuyerEmail(o: GiftSale): Email {
+  const url = `${HOST}/gift/${o.code}`;
+  const paid = `$${o.purchase.amount} on ${o.issued}`;
+  const thanks = `thank you for giving ${o.toName} a ${o.service.name} with me.`;
+  const where = !o.delivered
+    ? `The certificate hasn’t reached ${o.toEmail} yet. I’ll keep trying, and you can also send it yourself with the link below.`
+    : o.toEmail === o.purchase.email
+      ? "The certificate is in a separate email to you, ready to forward. You can also print it to give by hand."
+      : `I’ve emailed the certificate${o.message ? ", with your note," : ""} to ${o.toEmail}. You can also print it to give by hand.`;
+  const more = `It has no expiration date. If anything needs changing, simply reply to this email or call or text`;
+  const inner = `
+    <p style="${P}text-align:center;font-size:17px;margin:0 0 14px;">Dear ${esc(o.fromName ?? o.purchase.name)}, ${esc(thanks)}</p>
+    <p style="${P}text-align:center;font-size:17px;margin:0 0 24px;${WRAP}">${esc(where)}</p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid ${BORDER};border-bottom:1px solid ${BORDER};margin:0 0 26px;">
+      ${detailRow("Gift", `One ${esc(o.service.name)}`)}
+      ${detailRow("For", esc(o.toName))}
+      ${detailRow("Paid", esc(paid))}
+      ${detailRow("Coupon code", o.code)}
+    </table>
+    <table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto 26px;border-collapse:separate;"><tr><td bgcolor="${COPPER}" style="background:${COPPER};border-radius:999px;"><a href="${url}" style="display:inline-block;padding:17px 34px;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase;color:#FFFFFF;text-decoration:none;">View or print it</a></td></tr></table>
+    <p style="${P}text-align:center;margin:0;">${more} <a href="${site.phoneHref}" style="color:${COPPER};white-space:nowrap;">${site.phone}</a>.</p>
+    ${signature()}`;
+  return {
+    subject: `Thank you for your gift to ${o.toName}`,
+    html: shell({ preheader: `One ${o.service.name}, paid in full.`, heading: "Thank you", inner }),
+    text: `Dear ${o.fromName ?? o.purchase.name},
+
+${thanks[0].toUpperCase()}${thanks.slice(1)}
+
+${where}
+
+Gift: One ${o.service.name}
+For: ${o.toName}
+Paid: ${paid}
+Coupon code: ${o.code}
+
+View or print it: ${url}
+
+${more} ${site.phone}.
 
 With care,
 Mackensie Satya Priya
 Intelligent Embodiment`,
+  };
+}
+
+export function giftSoldEmail(o: GiftSale): Email {
+  const { purchase } = o;
+  const status = o.delivered
+    ? "It’s paid for and already emailed, so there’s nothing you need to do."
+    : `It’s paid for, but it couldn’t be emailed to ${o.toEmail} yet. The site will keep trying. You can also send it from Admin → Gift Certificates.`;
+  const mailto = (email: string) =>
+    `<a href="mailto:${esc(email)}" style="color:${INDIGO};">${esc(email)}</a>`;
+  const inner = `
+    <p style="${P}text-align:center;margin:0 0 24px;">${esc(status)}</p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid ${BORDER};border-bottom:1px solid ${BORDER};">
+      ${detailRow("Gift", `One ${esc(o.service.name)}`)}
+      ${detailRow("Paid", `$${purchase.amount}`)}
+      ${detailRow("Bought by", `${esc(purchase.name)}<br>${mailto(purchase.email)}`)}
+      ${detailRow("For", `${esc(o.toName)}<br>${mailto(o.toEmail)}`)}
+      ${o.message ? detailRow("Note", esc(o.message).replace(/\n/g, "<br>")) : ""}
+      ${detailRow("Coupon code", o.code)}
+    </table>`;
+  const test = purchase.test ? "TEST, not a real payment: " : "";
+  return {
+    subject: `${test}Gift certificate sold: ${o.service.name} for ${o.toName}`,
+    html: shell({
+      preheader: `${purchase.name} bought a ${o.service.name} for ${o.toName}.`,
+      heading: "You sold a gift certificate",
+      inner,
+    }),
+    text: `${test}Gift certificate sold
+
+${status}
+
+Gift: One ${o.service.name}
+Paid: $${purchase.amount}
+Bought by: ${purchase.name}, ${purchase.email}
+For: ${o.toName}, ${o.toEmail}${o.message ? `\nNote: ${o.message}` : ""}
+Coupon code: ${o.code}`,
   };
 }
 

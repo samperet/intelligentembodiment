@@ -5,7 +5,7 @@ import { BookingWidget } from "@/components/BookingWidget";
 import { GiftCertificate } from "@/components/GiftCertificate";
 import { GiftNotice } from "@/components/GiftNotice";
 import { PrintButton } from "@/components/PrintButton";
-import { giftStage } from "@/lib/giftShared";
+import { giftIssued, giftStage } from "@/lib/giftShared";
 import { findGift } from "@/lib/gifts";
 import { getService, site } from "@/lib/site";
 
@@ -72,6 +72,7 @@ export default async function GiftPage({ params }: { params: { code: string } })
           fromName={gift.fromName}
           code={gift.code}
           stamp={stage === "ready" ? undefined : stage}
+          issued={gift.purchase && giftIssued(gift)}
           titleAs={stage === "ready" ? "h1" : "h2"}
         />
 

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { isAdminRequest } from "@/lib/adminAuth";
 import { isEmailConfigured } from "@/lib/email";
+import { giftShopStatus, originOf } from "@/lib/giftShop";
 import {
   GiftError,
   createGift,
@@ -17,6 +18,7 @@ export const dynamic = "force-dynamic";
 const STATUS = { use: "used", restore: "active", cancel: "void" } as const;
 
 // POST { action: "list" }
+// POST { action: "sales" }                                → { sales, problem? }
 // POST { action: "create", serviceId, toName, toEmail, fromName?, message? } → create + email
 // POST { action: "email", code, toEmail }                 → email it again
 // POST { action: "use" | "restore" | "cancel" | "delete", code }
@@ -30,6 +32,9 @@ export async function POST(request: Request) {
   } catch {
     return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   }
+
+  // Asked for on its own, so the list never waits for Stripe.
+  if (body?.action === "sales") return NextResponse.json(await giftShopStatus(originOf(request)));
 
   const setup = { r2Configured: isR2Configured(), emailConfigured: isEmailConfigured() };
   if (!setup.r2Configured && body?.action !== "list") {
