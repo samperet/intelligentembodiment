@@ -8,7 +8,7 @@ const PHOTO_CREDIT = {
 
 export function OfficeLocation() {
   return (
-    <section id="location" className="ie-section bg-paper-2 px-6">
+    <section id="location" className="ie-section px-6">
       <div className="mx-auto max-w-[1040px]">
         <div className="mx-auto max-w-[720px] text-center">
           <h2

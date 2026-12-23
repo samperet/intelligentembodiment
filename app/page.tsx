@@ -174,11 +174,8 @@ export default function HomePage() {
         </section>
       )}
 
-      {/* ── The office: photo, map, directions ────────────────────────────── */}
-      <OfficeLocation />
-
       {/* ── About teaser + stats ─────────────────────────────────────────── */}
-      <section className="ie-section px-6">
+      <section className="ie-section bg-paper-2 px-6">
         <div className="mx-auto max-w-container">
           {portrait ? (
             <div className="mx-auto grid max-w-[880px] items-center gap-[clamp(28px,5vw,64px)] text-center md:grid-cols-[minmax(0,300px)_1fr] md:text-left">
@@ -241,6 +238,9 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* ── The office ───────────────────────────────────────────────────── */}
+      <OfficeLocation />
 
       {/* ── Testimonials ─────────────────────────────────────────────────── */}
       <section className="ie-section relative overflow-hidden bg-paper-2 px-6">
