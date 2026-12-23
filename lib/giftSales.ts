@@ -1,14 +1,16 @@
 // Server-only: whether gift certificates are for sale on the website. Kept apart
 // from giftShop.ts so pages that only link to the shop don't load Stripe.
 //
-// Requires env STRIPE_SECRET_KEY, plus storage (R2) and email (Resend), since a
+// Requires env STRIPE_API, plus storage (R2) and email (Resend), since a
 // certificate that can't be saved or sent shouldn't be paid for.
 import { isEmailConfigured } from "./email";
 import { isR2Configured } from "./r2";
 
 export type GiftSales = "on" | "test" | "off";
 
-export const stripeKey = () => process.env.STRIPE_SECRET_KEY?.trim() ?? "";
+/** Stripe’s secret key. STRIPE_SECRET_KEY, the name in Stripe’s own guides, works too. */
+export const stripeKey = () =>
+  (process.env.STRIPE_API || process.env.STRIPE_SECRET_KEY || "").trim();
 
 /** "test" means Stripe's test mode, where only test cards work. */
 export function giftSales(): GiftSales {

@@ -489,7 +489,7 @@ function OnlineSales({ sales, problem, gifts }: Sales & { gifts: Gift[] }) {
       {new URL(site.url).host}/gift
     </a>
   );
-  const key = <code className="whitespace-nowrap text-[15px]">STRIPE_SECRET_KEY</code>;
+  const key = <code className="whitespace-nowrap text-[15px]">STRIPE_API</code>;
   const sold = gifts.flatMap(({ purchase: p }) => (p && !p.test && !p.refunded ? p.amount : []));
 
   return (

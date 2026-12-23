@@ -57,7 +57,7 @@ are required. Emailing them needs Resend; without it, copy the link instead.
 
 ### Selling them online (Stripe)
 
-With `STRIPE_SECRET_KEY` set, anyone can buy one at `/gift`: they fill in the
+With `STRIPE_API` set, anyone can buy one at `/gift`: they fill in the
 details, pay on Stripe's own page, and the certificate is emailed right away.
 The buyer gets a confirmation, Mackensie gets a notice, and the admin shows who
 bought it with a link to the payment. The home page and footer link to `/gift`
@@ -65,7 +65,7 @@ while it's on sale.
 
 - **Set up:** copy the secret key (`sk_live_…`) from
   [Stripe](https://dashboard.stripe.com/apikeys) into Vercel as
-  `STRIPE_SECRET_KEY`, then redeploy. **Admin → Gift Certificates** then says
+  `STRIPE_API`, then redeploy. **Admin → Gift Certificates** then says
   whether sales are on, or what Stripe objected to.
 - **Webhook:** none to add by hand. The live site registers
   `/api/stripe/webhook` with Stripe itself, so a certificate is still sent if

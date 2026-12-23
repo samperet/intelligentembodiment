@@ -276,7 +276,7 @@ export async function giftShopStatus(
         ? undefined // not set up yet
         : /^[rs]k_(live|test)_/.test(stripeKey())
           ? "Storage (R2) and email (RESEND_API_KEY) need to be set up first."
-          : "STRIPE_SECRET_KEY isn’t a secret key. The right one starts with sk_live_.",
+          : "STRIPE_API isn’t a secret key. The right one starts with sk_live_.",
     };
   }
   try {
