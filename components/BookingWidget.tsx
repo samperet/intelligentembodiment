@@ -17,7 +17,7 @@ import { normalizeCell } from "@/lib/phone";
 import { BookingConfirmed } from "./BookingConfirmed";
 import { CodeField, useCode } from "./CodeField";
 import { forgetDraft, readDraft, saveDraft } from "./Draft";
-import { WhatToExpect } from "./WhatToExpect";
+import { SessionCard } from "./SessionCard";
 import { readUtmSource } from "./UtmCapture";
 
 type Slot = { start: string; end: string; label: string };
@@ -97,8 +97,6 @@ export function BookingWidget({
     massage: boolean;
     phone: boolean;
   } | null>(null);
-  // Whether people can pay online, for sessions that are paid for in advance.
-  const [canPay, setCanPay] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
@@ -114,7 +112,6 @@ export function BookingWidget({
           phone: d.settings.acceptingPhone !== false,
         };
         setAccept(next);
-        setCanPay(d.canPay !== false);
         // If a preselected service's category is now closed, drop it.
         setService((cur) =>
           cur && !isServiceBookable(cur, {
@@ -145,9 +142,16 @@ export function BookingWidget({
         : true),
   );
 
-  const consult = bookableServices.find((s) => s.category === "phone");
-  const massages = bookableServices.filter((s) => s.category === "massage");
-  const massagePaused = Boolean(accept && !accept.massage) && only !== "phone";
+  // Massage first, or what the page is about. A paused massage keeps its place.
+  const lead = services.find((s) => s.id === initialService)?.category ?? "massage";
+  const isPaused = (s: Service) => s.category === "massage" && accept?.massage === false;
+  const shown = services.filter(
+    (s) => bookableServices.includes(s) || (isPaused(s) && only !== "phone"),
+  );
+  const sessions = [
+    ...shown.filter((s) => s.category === lead),
+    ...shown.filter((s) => s.category !== lead),
+  ];
 
   // What the session comes to, with whatever covers some or all of it.
   const { applied } = code;
@@ -365,8 +369,7 @@ export function BookingWidget({
 
   return (
     <div className="mx-auto grid max-w-4xl gap-6">
-      {/* Step 1, Session: medical intuition first, then massage. On a gift
-          certificate's page the session is already chosen. */}
+      {/* Step 1, Session. On a gift certificate's page it's already chosen. */}
       {certificate ? (
         <button
           type="button"
@@ -377,117 +380,30 @@ export function BookingWidget({
         </button>
       ) : (
         <StepCard showHeader={false}>
-          <div className="mx-auto grid max-w-[600px] gap-12">
-            {consult && (
-              <article
-                className={`relative overflow-hidden rounded-[28px] bg-gradient-to-br from-indigo-800 via-indigo-700 to-indigo-900 px-7 py-9 text-center shadow-lg transition sm:px-10 sm:py-11 ${
-                  service?.id === consult.id ? "ring-2 ring-copper-300 ring-offset-2 ring-offset-sand" : ""
-                }`}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/mandala.png"
-                  alt=""
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -right-16 -top-16 w-[260px] select-none opacity-[0.08]"
-                  style={{ filter: "brightness(0) invert(1)" }}
-                />
-                {/* Fine copper inner frame */}
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-2.5 rounded-[22px] border border-copper-300/40"
-                />
-                <div className="relative">
-                  <h3 className="font-serif text-[clamp(27px,8.6vw,34px)] leading-[1.12] text-white sm:text-[42px]">
-                    Medical Intuition{" "}
-                    <em className="block text-copper-300">Initial Consult</em>
-                  </h3>
-                  <div className="mx-auto mt-4 flex w-[120px] items-center gap-2.5" aria-hidden="true">
-                    <span className="h-px flex-1 bg-copper-300/60" />
-                    <span className="h-[5px] w-[5px] rotate-45 bg-copper-300" />
-                    <span className="h-px flex-1 bg-copper-300/60" />
-                  </div>
-                  <p className="mx-auto mt-5 max-w-[42ch] font-sans text-[18px] leading-[1.65] text-indigo-100">
-                    {consult.blurb}
-                  </p>
-                  <ul className="mt-5 flex flex-wrap justify-center gap-x-5 gap-y-1 font-sans text-[16px] text-indigo-100/90">
-                    <li>By phone</li>
-                    <li aria-hidden="true" className="hidden text-copper-300 min-[380px]:list-item">·</li>
-                    <li>Money-back guarantee</li>
-                  </ul>
-                  <p className="mt-6 font-serif text-[44px] italic leading-none text-copper-300">
-                    ${consult.price}
-                  </p>
-                  <div className="mt-7 flex flex-col items-center gap-4">
-                    <button
-                      type="button"
-                      onClick={() => chooseService(consult)}
-                      aria-label={`Book the ${consult.name}`}
-                      className="btn btn-lg bg-paper-2 text-indigo-800 shadow-md transition hover:bg-white focus-visible:ring-4 focus-visible:ring-copper-300"
-                    >
-                      Book a consult
-                    </button>
-                    <WhatToExpect className="font-sans text-[16px] text-indigo-100 underline underline-offset-4 transition hover:text-white" />
-                  </div>
-                </div>
-              </article>
-            )}
-
-            {(massages.length > 0 || massagePaused) && (
-              <section>
-                <h3 className="mb-4 text-center font-serif text-[26px] text-ink-900">
-                  Massage Therapy
-                </h3>
-                {massages.some((s) => s.prepaid) && !canPay ? (
-                  <p className="rounded-lg bg-sand px-5 py-3.5 text-center font-sans text-[17px] leading-[1.6] text-ink-600">
-                    To book a massage, please call or text{" "}
-                    <a href={site.phoneHref} className="whitespace-nowrap text-copper-800 underline">
-                      {site.phone}
-                    </a>
-                    .
-                  </p>
-                ) : massagePaused ? (
-                  <p className="rounded-lg bg-sand px-5 py-3.5 text-center font-sans text-[17px] leading-[1.6] text-ink-600">
-                    Massages are not currently being scheduled. If you&apos;d like
-                    to be informed when they return,{" "}
-                    <a href="/about#newsletter" className="text-copper-800 underline">
-                      sign up for the newsletter
-                    </a>
-                    .
-                  </p>
-                ) : (
-                  <div className="mx-auto grid max-w-[520px] gap-3.5">
-                    {massages.map((s) => {
-                      const active = service?.id === s.id;
-                      return (
-                        <button
-                          key={s.id}
-                          type="button"
-                          onClick={() => chooseService(s)}
-                          className={`flex items-baseline justify-between gap-4 rounded-full border px-7 py-4 text-left shadow-sm transition ${
-                            active
-                              ? "border-copper-900 bg-copper-800 shadow-md ring-2 ring-copper-300"
-                              : "border-copper-700 bg-copper-700 hover:bg-copper-800"
-                          }`}
-                        >
-                          <span className="font-serif text-[22px] leading-tight text-white">
-                            {s.name}
-                          </span>
-                          <span className="font-serif text-[22px] italic text-copper-100">
-                            ${s.price}
-                          </span>
-                        </button>
-                      );
-                    })}
-                    {massages.some((s) => s.prepaid) && (
-                      <p className="text-center font-sans text-[17px] text-ink-500">
-                        Paid online when you book.
-                      </p>
-                    )}
-                  </div>
-                )}
-              </section>
-            )}
+          <div className="mx-auto grid max-w-[600px] gap-8">
+            {sessions.map((s) => (
+              <SessionCard
+                key={s.id}
+                service={s}
+                active={service?.id === s.id}
+                onBook={() => chooseService(s)}
+                paused={
+                  isPaused(s) && (
+                    <>
+                      Massages are not currently being scheduled. If you&apos;d
+                      like to be informed when they return,{" "}
+                      <a
+                        href="/about#newsletter"
+                        className="text-white underline underline-offset-4 hover:text-copper-100"
+                      >
+                        sign up for the newsletter
+                      </a>
+                      .
+                    </>
+                  )
+                }
+              />
+            ))}
           </div>
         </StepCard>
       )}

@@ -124,7 +124,7 @@ export async function book(
   const payNow = service.prepaid && price > 0;
   if (payNow && !canPay(isAdmin)) {
     throw new Problem(
-      `Massages are paid for when they’re booked, and online payment isn’t available right now. Please call or text ${site.phone} to book.`,
+      `This session is paid for when it’s booked, and online payment isn’t available right now. Please call or text ${site.phone} to book.`,
       503,
     );
   }

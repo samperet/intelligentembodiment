@@ -214,6 +214,7 @@ app/
   api/stripe/webhook/route.ts Stripe's payment and refund notices
 components/
   BookingWidget.tsx       Client booking flow (session → date/time → details)
+  SessionCard.tsx         The sessions to choose from, massage in brown, consult in indigo
   GiftShop.tsx            Buying a gift certificate
   SiteBanner.tsx          The banner at the top of the site
   Admin*.tsx              The sections of /admin (shared parts in AdminKit.tsx)
