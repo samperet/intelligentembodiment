@@ -12,7 +12,7 @@ import {
   zonedWallTimeToUtc,
   formatInTimeZone,
 } from "./time";
-import { bookedTimes, listBookings } from "./bookings";
+import { bookedTimes, listBookings, tooClose } from "./bookings";
 import { endOf, type Booking } from "./bookingShared";
 import { getBusyIntervals, type BusyInterval } from "./google";
 import { getBookingSettings } from "./r2";
@@ -26,17 +26,10 @@ export type Slot = {
   label: string;
 };
 
-function overlaps(
-  aStart: Date,
-  aEnd: Date,
-  intervals: BusyInterval[],
-): boolean {
-  return intervals.some((b) => aStart < b.end && aEnd > b.start);
-}
-
 /**
- * What's already on between two times: on Google's calendar, or booked here.
- * What the browser `by` is paying for itself doesn't count.
+ * What's already on between two times, or close enough to matter to a session
+ * then: on Google's calendar, or booked here. What the browser `by` is paying
+ * for itself doesn't count.
  */
 async function busyTimes(
   from: Date,
@@ -44,27 +37,24 @@ async function busyTimes(
   cfg: BookingSettings,
   by?: string,
 ): Promise<BusyInterval[]> {
+  const gap = cfg.bufferMinutes * 60_000;
   const [calendar, bookings] = await Promise.all([
-    getBusyIntervals(from, to),
+    getBusyIntervals(new Date(from.getTime() - gap), new Date(to.getTime() + gap)),
     listBookings().catch((err) => {
       // Booking a time checks this again, so the page can still show the day.
       console.error("bookings can't be read; showing times without them:", err);
       return [];
     }),
   ]);
-  const booked = bookedTimes(bookings, {
-    bufferMinutes: cfg.bufferMinutes,
-    calendarRead: calendar !== null,
-    by,
-  });
-  return [...(calendar ?? []), ...booked];
+  return [...(calendar ?? []), ...bookedTimes(bookings, { calendarRead: calendar !== null, by })];
 }
 
 /**
  * Available start times for a given local date and session duration.
  * Filters out slots that: fall outside the configured working hours/days,
- * start too soon (min lead time), or collide with existing calendar events
- * (+buffer). Availability parameters come from the admin-editable settings.
+ * start too soon (min lead time), or come within the buffer of something that's
+ * already on, before or after it. Availability parameters come from the
+ * admin-editable settings.
  */
 export async function getAvailableSlots(
   dateStr: string,
@@ -107,12 +97,9 @@ export async function getAvailableSlots(
   ) {
     const start = at(offset);
     const end = new Date(start.getTime() + durationMinutes * 60 * 1000);
-    const endWithBuffer = new Date(
-      end.getTime() + cfg.bufferMinutes * 60 * 1000,
-    );
 
     if (start < minStart) continue;
-    if (overlaps(start, endWithBuffer, busy)) continue;
+    if (busy.some((b) => tooClose({ start, end }, b, cfg.bufferMinutes))) continue;
 
     slots.push({
       start: start.toISOString(),
@@ -140,11 +127,14 @@ export async function isSlotStillOpen(
   return slots.some((slot) => slot.start === start.toISOString());
 }
 
-/** Whether something else is on at the time of a session, on the calendar or booked here. */
+/**
+ * Whether something else is on at the time of a session, on the calendar or
+ * booked here. A short break before or after it isn't a clash.
+ */
 export async function hasClash(booking: Booking): Promise<boolean> {
   const [start, end] = [new Date(booking.start), endOf(booking)];
   const [calendar, bookings] = await Promise.all([getBusyIntervals(start, end), listBookings()]);
   const others = bookings.filter((b) => b.id !== booking.id);
-  const booked = bookedTimes(others, { bufferMinutes: 0, calendarRead: calendar !== null });
-  return overlaps(start, end, [...(calendar ?? []), ...booked]);
+  const booked = bookedTimes(others, { calendarRead: calendar !== null });
+  return [...(calendar ?? []), ...booked].some((b) => tooClose({ start, end }, b, 0));
 }

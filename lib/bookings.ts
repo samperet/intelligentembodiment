@@ -26,11 +26,17 @@ function takesTime(b: Booking): boolean {
 const upToGoogle = (b: Booking) =>
   b.onCalendar && Date.now() - Date.parse(b.booked!) > 10 * 60_000;
 
-/** A session's time, with the break that follows it. */
-const span = (b: Booking, bufferMinutes: number): BusyInterval => ({
-  start: new Date(b.start),
-  end: new Date(endOf(b).getTime() + bufferMinutes * 60_000),
-});
+/**
+ * Whether two things are less than the buffer apart, whichever comes first.
+ * Both the times on offer and the check when one is booked go by this, so
+ * nobody is offered a time that's then refused.
+ */
+export function tooClose(a: BusyInterval, b: BusyInterval, bufferMinutes: number): boolean {
+  const gap = bufferMinutes * 60_000;
+  return a.start.getTime() < b.end.getTime() + gap && b.start.getTime() < a.end.getTime() + gap;
+}
+
+const span = (b: Booking): BusyInterval => ({ start: new Date(b.start), end: endOf(b) });
 
 /**
  * The times these bookings take up, other than what this browser is paying for.
@@ -38,11 +44,11 @@ const span = (b: Booking, bufferMinutes: number): BusyInterval => ({
  */
 export function bookedTimes(
   bookings: Booking[],
-  o: { bufferMinutes: number; calendarRead: boolean; by?: string },
+  o: { calendarRead: boolean; by?: string },
 ): BusyInterval[] {
   return bookings
     .filter((b) => takesTime(b) && !(o.calendarRead && upToGoogle(b)) && !isTheirHold(b, o.by))
-    .map((b) => span(b, o.bufferMinutes));
+    .map(span);
 }
 
 /** Whether it's something this browser started paying for. */
@@ -56,15 +62,14 @@ export const timeTaken = () =>
  * for before. Throws if its time has been taken in the meantime.
  */
 export async function saveBooking(booking: Booking, bufferMinutes: number): Promise<void> {
-  const mine = span(booking, bufferMinutes);
+  const mine = span(booking);
   await updateList<Booking>(
     BOOKINGS,
     (all) => {
       const others = all.filter((b) => b.id !== booking.id && !isTheirHold(b, booking.by));
-      const clash = others.some((b) => {
-        const theirs = span(b, bufferMinutes);
-        return takesTime(b) && !upToGoogle(b) && theirs.start < mine.end && theirs.end > mine.start;
-      });
+      const clash = others.some(
+        (b) => takesTime(b) && !upToGoogle(b) && tooClose(span(b), mine, bufferMinutes),
+      );
       if (clash) throw timeTaken();
       return [...others.filter(worthKeeping), booking];
     },

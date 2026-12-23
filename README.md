@@ -31,15 +31,19 @@ slot shows as open, and booking a consult returns success without touching a
 real calendar. Add the Google credentials below to make bookings live. Massages
 can only be booked once payments are set up (see below).
 
+`npm test` checks which times are offered and can be booked around something
+that's already on. It uses stand-ins for Google and the storage, so it needs no
+configuration and never touches the live site.
+
 ## How booking works
 
 1. **Client picks a session** on `/book`.
 2. **Picks a date** — only bookable weekdays (default Tue–Sat) are selectable.
-3. `GET /api/availability` generates start times within working hours, removes
-   anything that collides with existing calendar events (Google _free/busy_) or
-   with sessions booked here, plus a buffer, and respects a minimum lead time.
+3. `GET /api/availability` generates start times within working hours, keeps the
+   buffer both before and after existing calendar events (Google _free/busy_) and
+   sessions booked here, and respects a minimum lead time.
 4. **Client picks a time and enters details**, then `POST /api/book`:
-   - re-checks the slot is still open (double-booking guard),
+   - re-checks the slot is still open, by the same rule (double-booking guard),
    - for a massage, holds the time for half an hour and sends the client to
      Stripe's page to pay. It's booked once they have, at `/book/confirmed`,
    - creates the calendar event and invites the client,
@@ -222,6 +226,7 @@ lib/
   site.ts                 Business details, services, hours  ← edit here
   time.ts                 Timezone-safe date helpers (Intl-based)
   availability.ts         Slot generation + double-booking guard
+  availability.test.cjs   The gap kept around what's already on (npm test)
   google.ts               Google Calendar service-account client
   ics.ts                  .ics invite builder
   email.ts                Optional Resend confirmations

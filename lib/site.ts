@@ -99,7 +99,8 @@ export const DAY_END_HOUR = 17; // 5:00 PM (last session must finish by this)
 // Granularity that appointment start times are offered on (minutes).
 export const SLOT_INTERVAL_MINUTES = 30;
 
-// Buffer added after each session for reset/notes (minutes).
+// Buffer kept between a session and whatever else is on, both before and after
+// it, for reset/notes (minutes).
 export const BUFFER_MINUTES = 15;
 
 // How far ahead clients may book (days) and the minimum lead time (hours).
