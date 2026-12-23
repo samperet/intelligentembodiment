@@ -39,9 +39,14 @@ function firstName(name: string): string {
 
 function detailRow(label: string, value: string): string {
   return `<tr>
-    <td style="padding:9px 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:24px;letter-spacing:1px;text-transform:uppercase;color:${COPPER};width:122px;white-space:nowrap;vertical-align:top;">${label}</td>
+    <td style="padding:9px 14px 9px 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:24px;letter-spacing:1px;text-transform:uppercase;color:${COPPER};width:84px;white-space:nowrap;vertical-align:top;">${label}</td>
     <td style="padding:9px 0;font-family:Georgia,'Times New Roman',serif;font-size:16px;line-height:1.5;color:${INK};word-break:break-word;vertical-align:top;">${value}</td>
   </tr>`;
+}
+
+/** An address to write to. If it has to break, it breaks after the @. */
+function mailto(email: string): string {
+  return `<a href="mailto:${esc(email)}" style="color:${INDIGO};">${esc(email).replace("@", "@<wbr>")}</a>`;
 }
 
 function signature(): string {
@@ -161,10 +166,7 @@ export function bookingOwnerEmail(o: {
   const cost = o.gift ? `Gift certificate ${o.gift}, nothing to collect` : `$${o.price}`;
   const rows = [
     detailRow("Client", esc(o.name)),
-    detailRow(
-      "Email",
-      `<a href="mailto:${esc(o.email)}" style="color:${INDIGO};">${esc(o.email)}</a>`,
-    ),
+    detailRow("Email", mailto(o.email)),
     o.phone
       ? detailRow(
           "Cell",
@@ -377,8 +379,6 @@ export function giftSoldEmail(o: GiftSale): Email {
   const status = o.delivered
     ? "It’s paid for and already emailed, so there’s nothing you need to do."
     : `It’s paid for, but it couldn’t be emailed to ${o.toEmail} yet. The site will keep trying. You can also send it from Admin → Gift Certificates.`;
-  const mailto = (email: string) =>
-    `<a href="mailto:${esc(email)}" style="color:${INDIGO};">${esc(email)}</a>`;
   const inner = `
     <p style="${P}text-align:center;margin:0 0 24px;">${esc(status)}</p>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid ${BORDER};border-bottom:1px solid ${BORDER};">
@@ -438,7 +438,7 @@ export function retreatOwnerEmail(o: { name: string; email: string }): Email {
     <p style="${P}text-align:center;margin:0 0 24px;">Someone would like to hear about future retreats.</p>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid ${BORDER};border-bottom:1px solid ${BORDER};">
       ${detailRow("Name", esc(o.name))}
-      ${detailRow("Email", `<a href="mailto:${esc(o.email)}" style="color:${INDIGO};">${esc(o.email)}</a>`)}
+      ${detailRow("Email", mailto(o.email))}
     </table>`;
   return {
     subject: `New retreat interest: ${o.name}`,
