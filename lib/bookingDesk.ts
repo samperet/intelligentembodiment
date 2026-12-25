@@ -34,7 +34,7 @@ import { serviceLocation } from "./office";
 import { canPay } from "./payments";
 import { normalizeCell } from "./phone";
 import { Problem } from "./problem";
-import { sendPushToAdmins } from "./push";
+import { notifyAdmins } from "./push";
 import { getBookingSettings } from "./r2";
 import { getService, isServiceBookable, site, type Service } from "./site";
 import { closeCheckout, openCheckout, paymentPage, readCheckout } from "./stripe";
@@ -402,14 +402,19 @@ async function confirmBooking(b: Booking, clash = false): Promise<Booking> {
         replyTo: b.email,
       }),
     b.notified ||
-      sendPushToAdmins({
-        title: onCalendar
-          ? `New booking · ${service.name}`
-          : `New booking (add to your calendar) · ${service.name}`,
-        body: `${b.name} — ${when}${b.gift ? " (gift certificate)" : b.payment ? " (paid online)" : ""}${b.source ? ` (via ${b.source})` : ""}`,
-        url: "/admin",
-        tag: `booking-${start.getTime()}`,
-      }).catch(() => {}), // never let a push failure get in the way
+      notifyAdmins({
+        title: `New booking: ${b.name}`,
+        body: [
+          when,
+          `${service.name}${b.gift ? ", gift certificate" : b.payment ? ", paid online" : ""}`,
+          !onCalendar && "Please add it to your calendar.",
+          b.source && `Via ${b.source}`,
+        ]
+          .filter(Boolean)
+          .join("\n"),
+        url: "/admin#bookings",
+        tag: `booking-${b.id}`,
+      }),
   ]);
 
   const now = new Date().toISOString();

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { AdminNotifications } from "./AdminNotifications";
+import { AdminNotifications, signedUp, turnOff } from "./AdminNotifications";
 import { AdminContent } from "./AdminContent";
 import { AdminMarketing } from "./AdminMarketing";
 import { AdminSection } from "./AdminSection";
@@ -119,6 +119,13 @@ export function AdminPanel() {
   }
 
   async function signOut() {
+    // Notifications name clients, so they stop too.
+    const device = await signedUp().catch(() => null);
+    if (device) {
+      const sure = "Signing out also turns off booking notifications on this device. Sign out?";
+      if (!window.confirm(sure)) return;
+      await turnOff(device).catch(() => {});
+    }
     try {
       await fetch("/api/admin/login", { method: "DELETE" });
     } catch {
@@ -358,6 +365,8 @@ export function AdminPanel() {
           Sign out
         </button>
       </div>
+      <AdminNotifications />
+
       {/* ── Booking availability ─────────────────────────────────────────── */}
       <AdminSection
         title="Booking Availability"
@@ -521,6 +530,7 @@ export function AdminPanel() {
 
       {/* ── Bookings ─────────────────────────────────────────────────────── */}
       <AdminSection
+        id="bookings"
         title="Bookings"
         subtitle="Sessions ahead that were booked on the website."
       >
@@ -529,6 +539,7 @@ export function AdminPanel() {
 
       {/* ── Gift certificates ────────────────────────────────────────────── */}
       <AdminSection
+        id="gifts"
         title="Gift Certificates"
         subtitle="Create and email a session as a gift, and see when it's used."
       >
@@ -549,14 +560,6 @@ export function AdminPanel() {
         subtitle="A message at the top of the website, like a holiday special, once or every year."
       >
         <AdminBanners />
-      </AdminSection>
-
-      {/* ── Appointment notifications ────────────────────────────────────── */}
-      <AdminSection
-        title="Appointment Notifications"
-        subtitle="Push alerts to this device when a session is booked."
-      >
-        <AdminNotifications />
       </AdminSection>
 
       {/* ── Writings & recipes editor ────────────────────────────────────── */}

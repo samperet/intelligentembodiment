@@ -50,6 +50,21 @@ Sessions booked on the website are kept privately in R2
 session is on Google's calendar, the calendar decides: move or delete it there,
 and its old time opens up again. One that isn't can be cancelled in the admin.
 
+## Notifications for new bookings
+
+The admin app (`/admin`) can notify a phone or computer each time someone books
+a session or buys a gift certificate. Turn it on at the top of the page, on each
+device that should get them. Tapping a notification opens the bookings.
+
+- **iPhone and iPad:** this only works from the Home Screen, on iOS 16.4 or
+  later. Open `/admin` in Safari, tap Share (it may be inside the page menu),
+  then "Add to Home Screen", and open it from there.
+- **Nothing to set up:** the site makes its own keys the first time and keeps
+  them in R2 (`push/keys.json`), next to the list of devices
+  (`push/subscriptions.json`). Without those keys, every device would have to
+  turn notifications on again.
+- Signing out of the admin turns them off on that device.
+
 ## Payments (Stripe)
 
 Gift certificates are paid for on Stripe's own page. Without a key, they aren't
@@ -235,5 +250,6 @@ lib/
   banners.ts              Banners
   gifts.ts                Gift certificates (create, email, redeem)
   giftShop.ts             Selling them
+  push.ts                 Notifications for new bookings (shown by public/sw.js)
   r2.ts                   Storage
 ```

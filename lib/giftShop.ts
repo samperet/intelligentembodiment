@@ -8,7 +8,7 @@ import { addGift, changeGift, giftDetails, listGifts, newGiftCode, sendGift } fr
 import { giftIssued, type Gift } from "./giftShared";
 import { dollars } from "./money";
 import { Problem } from "./problem";
-import { sendPushToAdmins } from "./push";
+import { notifyAdmins } from "./push";
 import { getBookingSettings } from "./r2";
 import { getService, giftServices, site } from "./site";
 import { closeCheckout, openCheckout, readCheckout } from "./stripe";
@@ -200,10 +200,10 @@ async function sendGiftEmails(gift: Gift): Promise<Reader[]> {
           ...giftSoldEmail(sale),
           replyTo: purchase.email,
         }),
-        sendPushToAdmins({
-          title: `Gift certificate sold · ${service.name}`,
-          body: `${purchase.name} for ${gift.toName} · ${dollars(purchase.amount)}`,
-          url: "/admin",
+        notifyAdmins({
+          title: "Gift certificate sold",
+          body: `${purchase.name} for ${gift.toName}\n${service.name}, ${dollars(purchase.amount)}`,
+          url: "/admin#gifts",
           tag: `gift-${gift.code}`,
         }),
       ]);

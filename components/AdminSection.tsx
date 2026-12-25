@@ -1,23 +1,45 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 // A collapsible admin panel section. Everything starts collapsed so the
-// admin reads as a tidy table of contents.
+// admin reads as a tidy table of contents. One with an `id` opens by itself
+// when a notification about it is tapped.
 export function AdminSection({
+  id,
   title,
   subtitle,
   defaultOpen = false,
   children,
 }: {
+  id?: string;
   title: string;
   subtitle?: string;
   defaultOpen?: boolean;
   children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(defaultOpen);
+  const ref = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (!id) return;
+    const show = (url: string) => {
+      if (!url.endsWith(`#${id}`)) return;
+      setOpen(true);
+      ref.current?.scrollIntoView();
+    };
+    show(window.location.href);
+    // With the admin already open, sw.js says where to go instead.
+    const told = (e: MessageEvent) => show(e.data.show);
+    navigator.serviceWorker?.addEventListener("message", told);
+    return () => navigator.serviceWorker?.removeEventListener("message", told);
+  }, [id]);
+
   return (
-    <section className="mt-4 overflow-hidden rounded-xl border border-[color:var(--border)] bg-paper-2">
+    <section
+      ref={ref}
+      className="mt-4 scroll-mt-24 overflow-hidden rounded-xl border border-[color:var(--border)] bg-paper-2"
+    >
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}

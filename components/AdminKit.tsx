@@ -16,7 +16,7 @@ export async function adminApi(section: string, payload: unknown) {
   return data;
 }
 
-type Outcome = { ok: boolean; text: string };
+export type Outcome = { ok: boolean; text: string };
 
 /** What a section works with: loaded when it's opened, and fresh again after every action. */
 export function useAdmin<T>(section: string) {
@@ -42,7 +42,13 @@ export function useAdmin<T>(section: string) {
     [section],
   );
 
-  useEffect(() => void run({ action: "list" }), [run]);
+  useEffect(() => {
+    const load = () => void run({ action: "list" });
+    load();
+    // Someone tapped a notification, so there's something new (see sw.js).
+    navigator.serviceWorker?.addEventListener("message", load);
+    return () => navigator.serviceWorker?.removeEventListener("message", load);
+  }, [run]);
 
   return { data, busy, run, outcome, setOutcome };
 }

@@ -1,22 +1,16 @@
 declare module "web-push" {
-  export function setVapidDetails(
-    subject: string,
-    publicKey: string,
-    privateKey: string,
-  ): void;
-  export function generateVAPIDKeys(): {
-    publicKey: string;
-    privateKey: string;
+  type Keys = { publicKey: string; privateKey: string };
+  const webpush: {
+    generateVAPIDKeys(): Keys;
+    sendNotification(
+      subscription: { endpoint: string; keys: { p256dh: string; auth: string } },
+      payload: string,
+      options: {
+        vapidDetails: Keys & { subject: string };
+        urgency?: "very-low" | "low" | "normal" | "high";
+        timeout?: number;
+      },
+    ): Promise<unknown>;
   };
-  export function sendNotification(
-    subscription: unknown,
-    payload?: string | Buffer,
-    options?: unknown,
-  ): Promise<unknown>;
-  const _default: {
-    setVapidDetails: typeof setVapidDetails;
-    generateVAPIDKeys: typeof generateVAPIDKeys;
-    sendNotification: typeof sendNotification;
-  };
-  export default _default;
+  export default webpush;
 }

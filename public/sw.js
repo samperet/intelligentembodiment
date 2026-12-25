@@ -1,5 +1,5 @@
 // Intelligent Embodiment admin PWA service worker.
-// Handles installability + web-push appointment notifications.
+// Handles installability + web-push notifications (sent from lib/push.ts).
 
 self.addEventListener("install", () => {
   self.skipWaiting();
@@ -23,7 +23,7 @@ self.addEventListener("push", (event) => {
   const options = {
     body: data.body || "",
     icon: "/icons/icon-192.png",
-    badge: "/icons/icon-192.png",
+    badge: "/icons/badge-96.png", // its shape alone is shown, at the top of an Android screen
     tag: data.tag || undefined,
     data: { url: data.url || "/admin" },
     vibrate: [80, 40, 80],
@@ -33,13 +33,15 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const target = (event.notification.data && event.notification.data.url) || "/admin";
-  event.waitUntil(
-    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
-      for (const client of list) {
-        if (client.url.includes(target) && "focus" in client) return client.focus();
-      }
-      if (self.clients.openWindow) return self.clients.openWindow(target);
-    }),
-  );
+  event.waitUntil(show(event.notification.data.url));
 });
+
+// Go where the notification points: in the admin if it's open somewhere, which
+// opens the section and reloads it, or else in a new window.
+async function show(url) {
+  const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  const admin = windows.find((w) => new URL(w.url).pathname === "/admin");
+  if (!admin) return self.clients.openWindow(url);
+  admin.postMessage({ show: url });
+  return admin.focus();
+}
