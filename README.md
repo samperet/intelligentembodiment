@@ -186,6 +186,10 @@ Confirmations and calendar invites are emailed through a free
 
 If these are unset, this feature is simply skipped.
 
+Resend only sends. The address on the site and on every invite is
+`mackensie@intelligentembodiment.com`. For it to receive mail, the domain needs
+MX records too, for example those of an email forwarding service.
+
 ## Optional: images on Cloudflare R2
 
 The site ships with no bitmap images (the mandala is SVG), so R2 is optional.

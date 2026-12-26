@@ -24,7 +24,7 @@ import {
 } from "./bookings";
 import { withCoupon, type Coupon, type CouponUse } from "./couponShared";
 import { keepCouponUse, returnCoupon, usableCoupon, useCoupon } from "./coupons";
-import { sendEmail } from "./email";
+import { sendEmail, senderAddress } from "./email";
 import { bookingClientEmail, bookingOwnerEmail } from "./emails";
 import { redeemGift, releaseGift, usableGift } from "./gifts";
 import type { Gift, GiftUse } from "./giftShared";
@@ -370,7 +370,8 @@ async function confirmBooking(b: Booking, clash = false): Promise<Booking> {
       console.error("couldn't add a booking to the calendar; inviting her instead:", err);
     }
   }
-  // An invite to the calendar's own address is the next best thing.
+  // An invite is the next best thing. It also goes straight to the calendar's own
+  // address, so that it doesn't depend on Mackensie's public one being forwarded.
   const inbox = onCalendar ? undefined : calendarInbox();
 
   const [client, owner] = await Promise.all([
@@ -382,9 +383,9 @@ async function confirmBooking(b: Booking, clash = false): Promise<Booking> {
           ...event,
           uid,
           location: where,
-          organizerEmail: ownerEmail,
-          attendeeEmail: b.email,
+          organizerEmail: site.email,
           attendeeName: b.name,
+          attendeeEmails: [b.email],
         }),
         replyTo: site.email,
       }),
@@ -409,9 +410,10 @@ async function confirmBooking(b: Booking, clash = false): Promise<Booking> {
           : buildICS({
               ...event,
               uid,
-              organizerEmail: site.email,
-              attendeeEmail: inbox ?? ownerEmail,
+              // Not from Mackensie's own address: that would make it her event, not an invite.
+              organizerEmail: senderAddress,
               attendeeName: site.practitioner,
+              attendeeEmails: [...new Set([site.email, inbox ?? ownerEmail])],
             }),
         replyTo: b.email,
       }),

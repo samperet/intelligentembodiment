@@ -7,6 +7,9 @@ const FROM =
   process.env.EMAIL_FROM ||
   "Intelligent Embodiment <notifications@intelligentembodiment.com>";
 
+/** The address in it, without the name. */
+export const senderAddress = FROM.match(/<(.+)>/)?.[1] ?? FROM;
+
 // Accept either RESEND_API_KEY (standard) or RESEND_API (fallback).
 function resendKey(): string | undefined {
   return process.env.RESEND_API_KEY || process.env.RESEND_API;

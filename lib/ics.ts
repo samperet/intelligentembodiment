@@ -24,8 +24,9 @@ export function buildICS(opts: {
   start: Date;
   end: Date;
   organizerEmail: string;
-  attendeeEmail: string;
   attendeeName: string;
+  /** Every address of theirs it may arrive at: a calendar only takes an invite that names one of its own. */
+  attendeeEmails: string[];
 }): string {
   const lines = [
     "BEGIN:VCALENDAR",
@@ -42,7 +43,9 @@ export function buildICS(opts: {
     `DESCRIPTION:${escapeICS(opts.description)}`,
     `LOCATION:${escapeICS(opts.location)}`,
     `ORGANIZER;CN=${quoted(site.name)}:mailto:${opts.organizerEmail}`,
-    `ATTENDEE;CN=${quoted(opts.attendeeName)};RSVP=TRUE:mailto:${opts.attendeeEmail}`,
+    ...opts.attendeeEmails.map(
+      (email) => `ATTENDEE;CN=${quoted(opts.attendeeName)};RSVP=TRUE:mailto:${email}`,
+    ),
     "STATUS:CONFIRMED",
     "END:VEVENT",
     "END:VCALENDAR",
