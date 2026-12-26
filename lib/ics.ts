@@ -13,6 +13,9 @@ function escapeICS(text: string): string {
     .replace(/\n/g, "\\n");
 }
 
+/** A name next to an address, which has its own rules: in quotes, and without any. */
+const quoted = (name: string) => `"${name.replace(/"/g, "'").replace(/\s+/g, " ")}"`;
+
 export function buildICS(opts: {
   uid: string;
   summary: string;
@@ -38,8 +41,8 @@ export function buildICS(opts: {
     `SUMMARY:${escapeICS(opts.summary)}`,
     `DESCRIPTION:${escapeICS(opts.description)}`,
     `LOCATION:${escapeICS(opts.location)}`,
-    `ORGANIZER;CN=${escapeICS(site.name)}:mailto:${opts.organizerEmail}`,
-    `ATTENDEE;CN=${escapeICS(opts.attendeeName)};RSVP=TRUE:mailto:${opts.attendeeEmail}`,
+    `ORGANIZER;CN=${quoted(site.name)}:mailto:${opts.organizerEmail}`,
+    `ATTENDEE;CN=${quoted(opts.attendeeName)};RSVP=TRUE:mailto:${opts.attendeeEmail}`,
     "STATUS:CONFIRMED",
     "END:VEVENT",
     "END:VCALENDAR",

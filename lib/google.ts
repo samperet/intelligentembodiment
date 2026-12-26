@@ -1,4 +1,5 @@
 import { google, type calendar_v3 } from "googleapis";
+import type { CalendarAccess } from "./bookingShared";
 import { TIMEZONE } from "./site";
 
 export type BusyInterval = { start: Date; end: Date };
@@ -16,6 +17,15 @@ function getCalendarId(): string {
   return process.env.GOOGLE_CALENDAR_ID || "primary";
 }
 
+/** The calendar's own mailbox, where an invite lands on it. Only a person's main calendar has one. */
+export function calendarInbox(): string | undefined {
+  const id = getCalendarId();
+  return id.includes("@") && !id.endsWith("calendar.google.com") ? id : undefined;
+}
+
+// How long to wait for Google, so that a booking never hangs on it.
+const TIMEOUT = 5000;
+
 function getAuth() {
   const clientEmail = process.env.GOOGLE_CLIENT_EMAIL;
   // Private keys stored in env keep their newlines as literal "\n".
@@ -30,19 +40,22 @@ function getAuth() {
     email: clientEmail,
     key: privateKey,
     scopes: ["https://www.googleapis.com/auth/calendar"],
+    transporterOptions: { timeout: TIMEOUT, retryConfig: { noResponseRetries: 0 } },
   });
 }
 
+// Kept, so that it only signs in now and then.
+let client: calendar_v3.Calendar | undefined;
+
 function getClient(): calendar_v3.Calendar {
-  return google.calendar({ version: "v3", auth: getAuth() });
+  return (client ??= google.calendar({ version: "v3", auth: getAuth(), timeout: TIMEOUT }));
 }
 
 /**
  * Busy intervals on the practice calendar between two instants, or null if it
  * can't be read: the Google credentials are missing, or the call fails (bad
  * key, calendar not shared, API disabled, transient outage). That doesn't break
- * the booking page. The failure is logged, and createCalendarEvent will surface
- * the real problem at booking time.
+ * the booking page. The failure is logged, and the admin says what's wrong.
  */
 export async function getBusyIntervals(
   timeMin: Date,
@@ -75,135 +88,103 @@ export async function getBusyIntervals(
   }
 }
 
-export type CreateBookingInput = {
-  /** Google's id for the event, so that adding it twice still makes one. */
+/** A session as it goes on the calendar. */
+export type CalendarEvent = {
+  /** Google's id for it, so that adding it twice still makes one. */
   id: string;
   summary: string;
   description: string;
+  location: string;
   start: Date;
   end: Date;
-  attendeeName: string;
-  attendeeEmail: string;
-  location?: string;
 };
 
-/**
- * Google refuses attendee invitations from a service account unless it has
- * Workspace domain-wide delegation, which a personal Gmail calendar can't
- * grant. That must never keep the booking off the calendar.
- */
-function isInviteRefusal(err: unknown): boolean {
-  const e = err as { code?: number; message?: string; errors?: { reason?: string }[] };
-  return (
-    e?.code === 403 &&
-    (/delegation|invite attendees/i.test(e.message || "") ||
-      (e.errors || []).some((x) => x.reason === "forbiddenForServiceAccounts"))
-  );
-}
+const statusOf = (err: unknown) => Number((err as { code?: number | string })?.code);
 
 /**
- * Create the booking on the practice calendar. Tries to invite the client
- * too; if Google won't allow that, creates the event without the invitation
- * (the client still gets the site's own confirmation email).
+ * Put a session on the calendar. The client isn't added as a guest, which
+ * Google doesn't allow here; they get an invite with their confirmation email.
  */
-export async function createCalendarEvent(input: CreateBookingInput): Promise<void> {
-  const calendar = getClient();
-  const requestBody: calendar_v3.Schema$Event = {
-    id: input.id,
-    summary: input.summary,
-    description: input.description,
-    location: input.location,
-    start: { dateTime: input.start.toISOString(), timeZone: TIMEZONE },
-    end: { dateTime: input.end.toISOString(), timeZone: TIMEZONE },
-    reminders: {
-      useDefault: false,
-      overrides: [
-        { method: "email", minutes: 24 * 60 },
-        { method: "popup", minutes: 120 },
-      ],
-    },
-  };
+export async function addToCalendar(e: CalendarEvent): Promise<void> {
   try {
-    await calendar.events.insert({
-      calendarId: getCalendarId(),
-      sendUpdates: "all",
-      requestBody: {
-        ...requestBody,
-        attendees: [{ email: input.attendeeEmail, displayName: input.attendeeName }],
+    await getClient().events.insert(
+      {
+        calendarId: getCalendarId(),
+        requestBody: {
+          id: e.id,
+          summary: e.summary,
+          description: e.description,
+          location: e.location,
+          start: { dateTime: e.start.toISOString(), timeZone: TIMEZONE },
+          end: { dateTime: e.end.toISOString(), timeZone: TIMEZONE },
+          reminders: {
+            useDefault: false,
+            overrides: [
+              { method: "email", minutes: 24 * 60 },
+              { method: "popup", minutes: 120 },
+            ],
+          },
+        },
       },
-    });
+      // Its id makes it safe to try again when Google stumbles.
+      { retryConfig: { httpMethodsToRetry: ["POST"], retry: 3, noResponseRetries: 1 } },
+    );
   } catch (err) {
-    if ((err as { code?: number })?.code === 409) return; // it's there already
-    if (!isInviteRefusal(err)) throw err;
-    await calendar.events.insert({
-      calendarId: getCalendarId(),
-      sendUpdates: "none",
-      requestBody,
-    });
+    if (statusOf(err) !== 409) throw err; // 409: it's there already
   }
 }
 
-export type CalendarCheck = { ok: boolean; message: string };
-
 /**
- * Prove the booking calendar works end to end: read free/busy, then create
- * and immediately delete a private test event (no guests, no notifications).
+ * Whether a session is on the calendar already, like when it was added by hand:
+ * something at that time mentions one of these, and the time isn't free.
  */
-export async function checkCalendar(): Promise<CalendarCheck> {
-  if (!isGoogleConfigured()) {
-    return {
-      ok: false,
-      message:
-        "Google Calendar isn't set up: GOOGLE_CLIENT_EMAIL, GOOGLE_PRIVATE_KEY, and GOOGLE_CALENDAR_ID are needed.",
-    };
-  }
-  const calendarId = getCalendarId();
-  let calendar: calendar_v3.Calendar;
-  try {
-    calendar = getClient();
-    const now = new Date();
-    const fb = await calendar.freebusy.query({
-      requestBody: {
-        timeMin: now.toISOString(),
-        timeMax: new Date(now.getTime() + 86400000).toISOString(),
-        items: [{ id: calendarId }],
-      },
-    });
-    const errs = fb.data.calendars?.[calendarId]?.errors;
-    if (errs?.length) {
-      return {
-        ok: false,
-        message:
-          errs[0].reason === "notFound"
-            ? `The calendar ${calendarId} isn't shared with the booking service account (${process.env.GOOGLE_CLIENT_EMAIL}). Share it with "Make changes to events" permission.`
-            : `Google couldn't read the calendar: ${errs.map((e) => e.reason).join(", ")}.`,
-      };
-    }
-  } catch (err: any) {
-    return { ok: false, message: `Google rejected the connection: ${String(err?.message || err)}` };
-  }
+export async function isOnCalendar(
+  { start, end }: Pick<CalendarEvent, "start" | "end">,
+  mentions: string[],
+): Promise<boolean> {
+  const { data } = await getClient().events.list({
+    calendarId: getCalendarId(),
+    timeMin: start.toISOString(),
+    timeMax: end.toISOString(),
+    singleEvents: true,
+  });
+  const mentioned = (data.items ?? []).some((e) => {
+    if (!e.start?.dateTime) return false; // all day, like a birthday
+    const text = JSON.stringify([e.summary, e.description, e.attendees]).toLowerCase();
+    return mentions.some((mention) => text.includes(mention.toLowerCase()));
+  });
+  // An invite that hasn't been answered may leave its time free for others.
+  return mentioned && Boolean((await getBusyIntervals(start, end))?.length);
+}
 
-  try {
-    // A quiet hour well in the future, removed right away.
-    const start = new Date(Date.now() + 400 * 86400000);
-    start.setUTCHours(8, 0, 0, 0);
-    const created = await calendar.events.insert({
-      calendarId,
-      sendUpdates: "none",
-      requestBody: {
-        summary: "Website booking test (auto-deleted)",
-        start: { dateTime: start.toISOString() },
-        end: { dateTime: new Date(start.getTime() + 15 * 60000).toISOString() },
-        reminders: { useDefault: false },
-      },
-    });
-    await calendar.events.delete({ calendarId, eventId: created.data.id!, sendUpdates: "none" });
-  } catch (err: any) {
-    return {
-      ok: false,
-      message: `The calendar can be read but not written to. Give the service account "Make changes to events" permission. (${String(err?.message || err)})`,
-    };
-  }
+/** A link that opens Google Calendar with a session filled in, ready to be saved by hand. */
+export function calendarLink(e: CalendarEvent): string {
+  const at = (date: Date) => date.toISOString().replace(/[-:]|\.\d{3}/g, "");
+  return `https://calendar.google.com/calendar/render?${new URLSearchParams({
+    action: "TEMPLATE",
+    text: e.summary,
+    dates: `${at(e.start)}/${at(e.end)}`,
+    location: e.location,
+    details: e.description.slice(0, 1500), // a link can only be so long
+  })}`;
+}
 
-  return { ok: true, message: `Connected: bookings will be added to ${calendarId}.` };
+/** Whether bookings can be put on the calendar, going by what Google says the website may do with it. */
+export async function calendarAccess(): Promise<CalendarAccess> {
+  const calendar = getCalendarId();
+  const about = { calendar, shareWith: process.env.GOOGLE_CLIENT_EMAIL ?? "" };
+  if (!isGoogleConfigured()) return { ...about, state: "off" };
+  try {
+    const { data } = await getClient().events.list({
+      calendarId: calendar,
+      timeMin: new Date().toISOString(),
+      maxResults: 1,
+    });
+    return { ...about, state: /^(writer|owner)/.test(data.accessRole ?? "") ? "on" : "readonly" };
+  } catch (err: any) {
+    // Google says a calendar isn't there when it hasn't been shared.
+    if (statusOf(err) === 404) return { ...about, state: "unshared" };
+    console.error("Google Calendar can't be reached:", err);
+    return { ...about, state: "error", message: String(err?.message || err) };
+  }
 }

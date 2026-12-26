@@ -201,8 +201,8 @@ export function bookingOwnerEmail(o: {
     </table>
     <p style="${P}text-align:center;margin:22px 0 0;">${
       onCalendar
-        ? "The event has been added to your calendar."
-        : "<strong>This booking could not be added to your calendar automatically. Please add it now</strong> (the attached invite will do it)."
+        ? "It’s on your Google calendar."
+        : `<strong>The website couldn’t add this to your Google calendar, so an invite is attached.</strong> If it doesn’t show up there by itself, open the invite and accept it. To have every booking added for you, see the top of the <a href="${HOST}/admin" style="color:${COPPER};">admin page</a>.`
     } Reply to reach ${esc(firstName(o.name))} directly.</p>`;
   return {
     subject: `${test}${onCalendar ? "New booking" : "New booking, add to your calendar"}: ${o.service}, ${o.name} (${o.when})`,
@@ -211,7 +211,7 @@ export function bookingOwnerEmail(o: {
       heading: "A new session",
       inner,
     }),
-    text: `${test}New booking${onCalendar ? "" : " (NOT on your calendar yet: please add it)"}${o.clash ? `\n\n${clash}` : ""}\n\nClient: ${o.name}\nEmail: ${o.email}\nCell: ${o.phone}\nSession: ${o.service} (${cost})${o.payment ? `\nSee or refund the payment: ${o.payment}` : ""}\nWhen: ${o.when}${o.notes ? `\nNotes: ${o.notes}` : ""}`,
+    text: `${test}New booking${onCalendar ? "" : " (NOT on your calendar yet: accept the attached invite to add it)"}${o.clash ? `\n\n${clash}` : ""}\n\nClient: ${o.name}\nEmail: ${o.email}\nCell: ${o.phone}\nSession: ${o.service} (${cost})${o.payment ? `\nSee or refund the payment: ${o.payment}` : ""}\nWhen: ${o.when}${o.notes ? `\nNotes: ${o.notes}` : ""}`,
   };
 }
 

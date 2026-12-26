@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { AdminNotifications, signedUp, turnOff } from "./AdminNotifications";
 import { AdminContent } from "./AdminContent";
 import { AdminMarketing } from "./AdminMarketing";
 import { AdminSection } from "./AdminSection";
 import { AdminBanners } from "./AdminBanners";
 import { AdminBookings } from "./AdminBookings";
+import { AdminCalendar } from "./AdminCalendar";
 import { AdminCoupons } from "./AdminCoupons";
 import { AdminGifts } from "./AdminGifts";
 import { AdminMedia } from "./AdminMedia";
@@ -70,8 +71,9 @@ export function AdminPanel() {
   const [savingSettings, setSavingSettings] = useState(false);
   const [settingsMsg, setSettingsMsg] = useState<string | null>(null);
   const [settingsOk, setSettingsOk] = useState(false);
-  const [calCheck, setCalCheck] = useState<{ ok: boolean; message: string } | null>(null);
-  const [calChecking, setCalChecking] = useState(false);
+  // Counts up each time missing sessions are added to the calendar, so the list shows it.
+  const [caughtUp, setCaughtUp] = useState(0);
+  const onAdded = useCallback(() => setCaughtUp((n) => n + 1), []);
   const [persisted, setPersisted] = useState<boolean | null>(null);
 
   const [copied, setCopied] = useState(false);
@@ -232,24 +234,6 @@ export function AdminPanel() {
     }
   }
 
-  async function checkCalendar() {
-    setCalChecking(true);
-    setCalCheck(null);
-    try {
-      const res = await fetch("/api/admin/calendar", { method: "POST" });
-      const data = await res.json().catch(() => ({}));
-      setCalCheck(
-        res.ok && typeof data.ok === "boolean"
-          ? data
-          : { ok: false, message: data.error || "Couldn't run the check." },
-      );
-    } catch {
-      setCalCheck({ ok: false, message: "Couldn't run the check." });
-    } finally {
-      setCalChecking(false);
-    }
-  }
-
   function set<K extends keyof BookingSettings>(key: K, value: BookingSettings[K]) {
     setSettings((s) => (s ? { ...s, [key]: value } : s));
     setSettingsMsg(null);
@@ -365,7 +349,10 @@ export function AdminPanel() {
           Sign out
         </button>
       </div>
-      <AdminNotifications />
+      <div className="space-y-4">
+        <AdminNotifications />
+        <AdminCalendar onAdded={onAdded} />
+      </div>
 
       {/* ── Booking availability ─────────────────────────────────────────── */}
       <AdminSection
@@ -499,31 +486,6 @@ export function AdminPanel() {
                 </span>
               )}
             </div>
-
-            <div className="border-t border-[color:var(--border)] pt-5">
-              <span className="field-label">Google Calendar</span>
-              <p className="font-sans text-[15px] text-ink-400">
-                Bookings are added to your calendar automatically. Check that the
-                connection works (a test event is created and deleted at once).
-              </p>
-              <div className="mt-3 flex flex-wrap items-center gap-4">
-                <button
-                  type="button"
-                  onClick={checkCalendar}
-                  disabled={calChecking}
-                  className="btn btn-secondary btn-sm"
-                >
-                  {calChecking ? "Checking…" : "Check calendar connection"}
-                </button>
-                {calCheck && (
-                  <span
-                    className={`font-sans text-[16px] ${calCheck.ok ? "text-sage" : "text-copper-900"}`}
-                  >
-                    {calCheck.message}
-                  </span>
-                )}
-              </div>
-            </div>
           </div>
         )}
       </AdminSection>
@@ -534,7 +496,7 @@ export function AdminPanel() {
         title="Bookings"
         subtitle="Sessions ahead that were booked on the website."
       >
-        <AdminBookings />
+        <AdminBookings key={caughtUp} />
       </AdminSection>
 
       {/* ── Gift certificates ────────────────────────────────────────────── */}

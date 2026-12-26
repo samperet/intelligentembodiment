@@ -10,7 +10,7 @@ export type Booking = {
   name: string;
   email: string;
   phone: string;
-  notes?: string; // only kept until Mackensie has been sent them
+  notes?: string; // only kept until Mackensie has them, by email and on the calendar
   source?: string; // the campaign that brought them
   price: number; // dollars, after any coupon
   coupon?: string; // the coupon code used
@@ -69,3 +69,15 @@ export function whenLabel(start: string | Date): string {
 
 export const endOf = (b: Pick<Booking, "serviceId" | "start">) =>
   new Date(Date.parse(b.start) + (getService(b.serviceId)?.durationMinutes ?? 0) * 60_000);
+
+/** Whether the website can put bookings on Google's calendar. */
+export type CalendarAccess = {
+  /** "readonly" is shared, but not to make changes. "off" isn't set up at all. */
+  state: "on" | "unshared" | "readonly" | "off" | "error";
+  /** Which calendar, e.g. "someone@gmail.com". */
+  calendar: string;
+  /** Who it has to be shared with: the website's own Google address. */
+  shareWith: string;
+  /** What Google said, for "error". */
+  message?: string;
+};

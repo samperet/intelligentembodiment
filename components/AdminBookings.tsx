@@ -2,12 +2,15 @@
 
 import { costLabel, costOf, type Booking } from "@/lib/bookingShared";
 import { getService } from "@/lib/site";
-import { Action, Actions, Item, Loading, OutcomeNote, appointment, useAdmin } from "./AdminKit";
+import { ACTION, Action, Actions, Item, Loading, OutcomeNote, appointment, useAdmin } from "./AdminKit";
 import { MassagePaymentsNote, SeePayment } from "./AdminPayments";
+
+/** `addLink` is for adding one to Google's calendar by hand, if it isn't on it. */
+type Listed = Booking & { addLink?: string };
 
 /** The sessions ahead that were booked on the website. */
 export function AdminBookings() {
-  const { data, busy, run, outcome } = useAdmin<{ bookings: Booking[] }>("bookings");
+  const { data, busy, run, outcome } = useAdmin<{ bookings: Listed[] }>("bookings");
   if (!data) return <Loading outcome={outcome} />;
 
   function cancel(b: Booking) {
@@ -62,6 +65,11 @@ export function AdminBookings() {
                 {b.email}
               </a>
             </p>
+            {b.notes && (
+              <p className="mt-1 whitespace-pre-line break-words font-sans text-[16px] leading-[1.55] text-ink-700">
+                Notes: {b.notes}
+              </p>
+            )}
             {b.onCalendar ? (
               <p className="mt-2 font-sans text-[15px] leading-[1.55] text-ink-500">
                 On your Google calendar. To move or cancel it, change it there.
@@ -69,9 +77,15 @@ export function AdminBookings() {
             ) : (
               <>
                 <p className="mt-2 font-sans text-[15px] leading-[1.55] text-copper-900">
-                  Not on your Google calendar, so please add it yourself.
+                  The website couldn’t add this to your Google calendar, so please check that it’s
+                  there.
                 </p>
                 <Actions>
+                  {b.addLink && (
+                    <a href={b.addLink} target="_blank" rel="noopener" className={ACTION}>
+                      Add it yourself
+                    </a>
+                  )}
                   <Action disabled={busy} onClick={() => cancel(b)}>
                     Cancel session
                   </Action>

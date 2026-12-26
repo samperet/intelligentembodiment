@@ -6,8 +6,8 @@ _"Awake in the Body."_
 
 Clients can book a **massage session ($150)** or a **medical intuition initial
 consult by phone ($75)**, choose an open time, and have the appointment written
-straight to the practice's **Google Calendar** with an invitation emailed to
-both parties.
+straight to the practice's **Google Calendar**, with a calendar invite in the
+client's confirmation email.
 
 - **Framework:** Next.js 14 (App Router) + TypeScript + Tailwind CSS
 - **Hosting:** Vercel (recommended) — connected to this GitHub repo
@@ -39,8 +39,9 @@ calendar. Add the Google credentials below to make bookings live.
    with sessions booked here, plus a buffer, and respects a minimum lead time.
 4. **Client picks a time and enters details**, then `POST /api/book`:
    - re-checks the slot is still open (double-booking guard),
-   - creates the calendar event and invites the client,
-   - optionally emails a confirmation with an `.ics` attachment.
+   - adds the session to the calendar,
+   - emails the client a confirmation with a calendar invite (`.ics`), and
+     Mackensie the details.
 
 All availability logic and business details live in **`lib/site.ts`** — edit
 prices, hours, buffer, timezone, and bookable weekdays there.
@@ -49,6 +50,13 @@ Sessions booked on the website are kept privately in R2
 (`booking/bookings.json`), and **Admin → Bookings** lists the ones ahead. Once a
 session is on Google's calendar, the calendar decides: move or delete it there,
 and its old time opens up again. One that isn't can be cancelled in the admin.
+
+If a session can't be added to the calendar, because it isn't shared with the
+website or Google can't be reached, Mackensie's email comes with an invite for
+it and also goes to the calendar's own address. The next time the calendar works,
+every session ahead that isn't on it yet is added: when `/admin` is opened, or
+when someone else books. Until a session is on the calendar, what the client
+wrote is kept with it (sessions are deleted a month after they've taken place).
 
 ## Notifications for new bookings
 
@@ -147,9 +155,9 @@ per-visitor Google login required).
    Give it a name; no roles are required.
 4. Open the service account → **Keys → Add key → JSON**. A key file downloads.
    From it you need `client_email` and `private_key`.
-5. In **Google Calendar** (as Mackensie), open the target calendar's
-   **Settings → Share with specific people → Add** the service account's
-   `client_email`, with permission **"Make changes to events."**
+5. On a computer, in **Google Calendar** (as Mackensie), open the calendar's
+   **Settings and sharing → Shared with → Add people and groups**, and add the
+   service account's `client_email` with **Make changes and see event details**.
 6. Copy that calendar's ID from **Settings → Integrate calendar → Calendar ID**
    (often the account's email address).
 7. Set the environment variables (locally in `.env.local`, and in Vercel):
@@ -159,19 +167,19 @@ per-visitor Google login required).
    | `GOOGLE_CLIENT_EMAIL` | the service account's `client_email` |
    | `GOOGLE_PRIVATE_KEY` | the `private_key` string (keep the `\n` escapes, wrap in quotes) |
    | `GOOGLE_CALENDAR_ID` | the calendar ID from step 6 |
-   | `OWNER_EMAIL` | where practitioner notifications go |
+   | `OWNER_EMAIL` | where practitioner notifications go; it has to be able to receive mail |
 
 > **Tip:** when pasting `GOOGLE_PRIVATE_KEY` into Vercel, paste the value with
 > literal `\n` sequences and wrap the whole thing in double quotes. The code
 > converts `\n` back into real newlines.
 
-Once these are set, `calendarConnected` becomes `true` and bookings appear on
-the calendar immediately.
+The top of `/admin` says whether bookings reach the calendar, and what's missing
+if they don't.
 
 ## Optional: email confirmations (Resend)
 
-Google already emails calendar invites. For branded confirmation emails, add a
-free [Resend](https://resend.com) account:
+Confirmations and calendar invites are emailed through a free
+[Resend](https://resend.com) account:
 
 - Verify your sending domain in Resend.
 - Set `RESEND_API_KEY` and `EMAIL_FROM` (e.g. `Intelligent Embodiment <hello@intelligentembodiment.com>`).

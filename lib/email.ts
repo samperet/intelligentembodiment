@@ -1,6 +1,5 @@
 // Optional transactional email via Resend (https://resend.com).
-// If RESEND_API_KEY is unset this is a no-op, Google Calendar already emails
-// the invite to both parties when the event is created.
+// If RESEND_API_KEY is unset this is a no-op, and nobody is emailed.
 
 // The verified "from" address. Override with EMAIL_FROM if desired; the
 // domain must be verified in Resend.

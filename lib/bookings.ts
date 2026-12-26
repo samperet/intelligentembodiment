@@ -99,6 +99,16 @@ export async function claimBooking(
   return it(all);
 }
 
+/** Note that these are on Google's calendar now, and what the client wrote with them. */
+export async function markOnCalendar(ids: string[]): Promise<void> {
+  await updateList<Booking>(
+    BOOKINGS,
+    (all) =>
+      all.map((b) => (ids.includes(b.id) ? { ...b, onCalendar: true, notes: undefined } : b)),
+    (all) => all.every((b) => b.onCalendar || !ids.includes(b.id)),
+  );
+}
+
 export async function changeBooking(id: string, edit: (b: Booking) => Booking): Promise<void> {
   await updateItem<Booking>(BOOKINGS, (b) => b.id === id, edit);
 }

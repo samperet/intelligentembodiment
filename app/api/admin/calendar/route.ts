@@ -1,13 +1,13 @@
-import { NextResponse } from "next/server";
-import { isAdminRequest } from "@/lib/adminAuth";
-import { checkCalendar } from "@/lib/google";
+import { adminRoute } from "@/lib/adminRoute";
+import { catchUpCalendar } from "@/lib/bookingDesk";
+import { calendarAccess } from "@/lib/google";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 30;
 
-// POST → test that bookings can be written to the practice calendar.
-export async function POST(request: Request) {
-  if (!isAdminRequest(request)) {
-    return NextResponse.json({ error: "Not signed in." }, { status: 401 });
-  }
-  return NextResponse.json(await checkCalendar());
-}
+// POST {} → whether bookings can go on Google's calendar. If so, any of the
+// sessions ahead that aren't on it yet are added, and it says how many.
+export const POST = adminRoute("calendar", async () => {
+  const access = await calendarAccess();
+  return { ...access, added: access.state === "on" ? await catchUpCalendar() : 0 };
+});

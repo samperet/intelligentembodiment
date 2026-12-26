@@ -18,6 +18,7 @@ import {
   claimBooking,
   isTheirHold,
   listBookings,
+  markOnCalendar,
   saveBooking,
   timeTaken,
 } from "./bookings";
@@ -27,7 +28,14 @@ import { sendEmail } from "./email";
 import { bookingClientEmail, bookingOwnerEmail } from "./emails";
 import { redeemGift, releaseGift, usableGift } from "./gifts";
 import type { Gift, GiftUse } from "./giftShared";
-import { createCalendarEvent, isGoogleConfigured } from "./google";
+import {
+  addToCalendar,
+  calendarInbox,
+  calendarLink,
+  isGoogleConfigured,
+  isOnCalendar,
+  type CalendarEvent,
+} from "./google";
 import { buildICS } from "./ics";
 import { dollars } from "./money";
 import { serviceLocation } from "./office";
@@ -313,78 +321,76 @@ async function clashes(b: Booking): Promise<boolean> {
   });
 }
 
+/** A booking as Mackensie has it on her calendar. */
+function calendarEvent(b: Booking): CalendarEvent {
+  const service = getService(b.serviceId)!;
+  const byPhone = service.category === "phone";
+  const cost = costOf(b);
+  return {
+    id: b.id.replaceAll("-", ""),
+    // Consults are by phone, so the number to call is in the title.
+    summary: `${service.name}, ${b.name}${byPhone ? ` · ${b.phone}` : ""}`,
+    description: [
+      `Booking via ${site.url}`,
+      `Session: ${service.name} (${b.gift ? `covered by gift certificate ${b.gift}` : `${b.payment ? "paid online: " : ""}${costLabel(cost)}`})`,
+      `Client: ${b.name}`,
+      `Email: ${b.email}`,
+      `Cell: ${b.phone}`,
+      b.notes && `Notes: ${b.notes}`,
+      b.source && `Source: ${b.source}`,
+      `Policy: ${cancellationPolicy(cost)}`,
+    ]
+      .filter(Boolean)
+      .join("\n"),
+    location: byPhone ? `By phone: ${b.phone}` : serviceLocation(service),
+    start: new Date(b.start),
+    end: endOf(b),
+  };
+}
+
 /** Put a booking on the calendar and email everyone, other than what's been done already. */
 async function confirmBooking(b: Booking, clash = false): Promise<Booking> {
   const service = getService(b.serviceId)!;
-  const start = new Date(b.start);
-  const end = endOf(b);
-  const when = whenLabel(start);
+  const when = whenLabel(b.start);
   const where = serviceLocation(service);
   const byPhone = service.category === "phone";
   const cost = costOf(b);
-
-  // Consults are by phone, so the number to call is in the event title.
-  const summary = `${service.name}, ${b.name}${byPhone ? ` · ${b.phone}` : ""}`;
-  const description = [
-    `Booking via ${site.url}`,
-    `Session: ${service.name} (${b.gift ? `covered by gift certificate ${b.gift}` : `${b.payment ? "paid online: " : ""}${costLabel(cost)}`})`,
-    `Client: ${b.name}`,
-    `Email: ${b.email}`,
-    `Cell: ${b.phone}`,
-    b.notes && `Notes: ${b.notes}`,
-    b.source && `Source: ${b.source}`,
-    `Policy: ${cancellationPolicy(cost)}`,
-  ]
-    .filter(Boolean)
-    .join("\n");
+  const event = calendarEvent(b);
+  const uid = `${b.id}@intelligentembodiment.com`;
+  const ownerEmail = process.env.OWNER_EMAIL || site.email;
 
   let onCalendar = Boolean(b.onCalendar);
-  // Once Mackensie has been asked to add it herself, it's left to her.
+  // Once Mackensie has been sent an invite instead, it's left to catchUpCalendar.
   if (!onCalendar && !b.notified && isGoogleConfigured()) {
     try {
-      await createCalendarEvent({
-        id: b.id.replaceAll("-", ""),
-        summary,
-        description,
-        start,
-        end,
-        attendeeName: b.name,
-        attendeeEmail: b.email,
-        location: byPhone ? `By phone: ${b.phone}` : where,
-      });
+      await addToCalendar(event);
       onCalendar = true;
     } catch (err) {
-      // Calendar is misconfigured (bad key / not shared / API off). The
-      // email below says to add it by hand.
-      console.error("createCalendarEvent failed; using email fallback:", err);
+      // It isn't shared with the website, say, or Google can't be reached.
+      console.error("couldn't add a booking to the calendar; inviting her instead:", err);
     }
   }
-
-  // The invite is attached to both emails. When Google is connected it already
-  // sends its own; this is the primary one when it isn't.
-  const icsContent = buildICS({
-    uid: `${b.id}@intelligentembodiment.com`,
-    summary,
-    description,
-    location: where,
-    start,
-    end,
-    organizerEmail: process.env.OWNER_EMAIL || site.email,
-    attendeeEmail: b.email,
-    attendeeName: b.name,
-  });
+  // An invite to the calendar's own address is the next best thing.
+  const inbox = onCalendar ? undefined : calendarInbox();
 
   const [client, owner] = await Promise.all([
     b.confirmed ||
       sendEmail({
         to: [b.email],
         ...bookingClientEmail({ name: b.name, service: service.name, cost, when, where, byPhone }),
-        icsContent,
+        icsContent: buildICS({
+          ...event,
+          uid,
+          location: where,
+          organizerEmail: ownerEmail,
+          attendeeEmail: b.email,
+          attendeeName: b.name,
+        }),
         replyTo: site.email,
       }),
     b.notified ||
       sendEmail({
-        to: [process.env.OWNER_EMAIL || site.email],
+        to: inbox && inbox !== ownerEmail ? [ownerEmail, inbox] : [ownerEmail],
         ...bookingOwnerEmail({
           name: b.name,
           email: b.email,
@@ -398,7 +404,15 @@ async function confirmBooking(b: Booking, clash = false): Promise<Booking> {
           onCalendar,
           clash,
         }),
-        icsContent,
+        icsContent: onCalendar
+          ? undefined
+          : buildICS({
+              ...event,
+              uid,
+              organizerEmail: site.email,
+              attendeeEmail: inbox ?? ownerEmail,
+              attendeeName: site.practitioner,
+            }),
         replyTo: b.email,
       }),
     b.notified ||
@@ -407,7 +421,7 @@ async function confirmBooking(b: Booking, clash = false): Promise<Booking> {
         body: [
           when,
           `${service.name}${b.gift ? ", gift certificate" : b.payment ? ", paid online" : ""}`,
-          !onCalendar && "Please add it to your calendar.",
+          !onCalendar && "Not on your Google calendar yet.",
           b.source && `Via ${b.source}`,
         ]
           .filter(Boolean)
@@ -418,8 +432,8 @@ async function confirmBooking(b: Booking, clash = false): Promise<Booking> {
   ]);
 
   const now = new Date().toISOString();
-  const done = {
-    onCalendar: onCalendar || undefined,
+  const done: Partial<Booking> = {
+    ...(onCalendar && { onCalendar }),
     confirmed: b.confirmed ?? (client ? now : undefined),
     notified: b.notified ?? (owner ? now : undefined),
   };
@@ -427,10 +441,43 @@ async function confirmBooking(b: Booking, clash = false): Promise<Booking> {
     ...saved,
     ...done,
     // Mackensie has them now, and there's no need to keep them here.
-    notes: done.notified ? undefined : saved.notes,
+    notes: done.notified && done.onCalendar ? undefined : saved.notes,
   })).catch((err) => console.error("booking confirmed, but not noted:", err));
+  if (onCalendar) {
+    await catchUpCalendar().catch((err) => console.error("couldn't catch up the calendar:", err));
+  }
   return { ...b, ...done };
 }
+
+/**
+ * Put the sessions ahead on the calendar that aren't on it yet: ones booked
+ * before it was shared with the website, or while Google couldn't be reached.
+ * Returns how many that was.
+ */
+export async function catchUpCalendar(): Promise<number> {
+  const now = new Date().toISOString();
+  const missing = (await listBookings()).filter(
+    (b) => b.booked && !b.cancelled && !b.onCalendar && b.start > now && getService(b.serviceId),
+  );
+  const added: string[] = [];
+  try {
+    for (const b of missing) {
+      const event = calendarEvent(b);
+      // Mackensie may have added it herself, or accepted the invite. Just a
+      // first name could be anyone's.
+      const client = b.name.includes(" ") ? [b.email, b.name] : [b.email];
+      if (!(await isOnCalendar(event, client))) await addToCalendar(event);
+      added.push(b.id);
+    }
+  } finally {
+    if (added.length) await markOnCalendar(added);
+  }
+  return added.length;
+}
+
+/** A link for adding a booking to Google's calendar by hand, unless it's on it. */
+export const addByHandLink = (b: Booking) =>
+  b.onCalendar || !getService(b.serviceId) ? undefined : calendarLink(calendarEvent(b));
 
 /** Refunding a payment in Stripe also cancels its session, and gives back the coupon. */
 export async function cancelRefundedBooking(payment: string): Promise<void> {
