@@ -30,6 +30,10 @@ export default function BookPage({
         >
           Reserve your session
         </h1>
+        <p className="mx-auto mt-4 max-w-[34ch] text-balance font-sans text-[20px] leading-[1.6] text-ink-500">
+          When you book, we’ll send you a confirmation email with a calendar
+          invite.
+        </p>
       </div>
       <Suspense>
         <BookingWidget initialService={searchParams.service} />

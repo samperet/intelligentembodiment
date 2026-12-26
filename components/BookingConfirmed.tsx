@@ -51,7 +51,7 @@ export function BookingConfirmed({
           </>
         ) : (
           <>
-            A confirmation is on its way to <strong>{email}</strong>.
+            A confirmation email with a calendar invite is on its way to <strong>{email}</strong>.
           </>
         )}{" "}
         {byPhone ? "This consult is by phone." : `See you at ${where}.`}
